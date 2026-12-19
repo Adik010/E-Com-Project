@@ -19,7 +19,7 @@ import java.util.Map;
 @Component
 public class JwtAuthenticationFilter implements GlobalFilter, Ordered {
 
-    private static final String SECRET_KEY = "secret12345";
+    private static final String SECRET_KEY = "";
 
 
     // Open URL
