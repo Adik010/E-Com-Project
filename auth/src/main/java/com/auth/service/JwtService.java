@@ -8,7 +8,7 @@ import com.auth0.jwt.algorithms.Algorithm;
 @Service
 public class JwtService {
 
-    private static final String SECRET_KEY = "secret12345";
+    private static final String SECRET_KEY = "";
     private static final long EXPIRATION_TIME = 86400000; // 1 day
 
     public String generateToken(String username, String role) {
