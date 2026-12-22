@@ -97,4 +97,32 @@ class CartServiceTest {
         when(carts.findByUuid(c.getUuid())).thenReturn(Optional.of(c));
         assertEquals(409,assertThrows(ResponseStatusException.class,()->service.validateCheckout(c.getUuid(),token)).getStatusCode().value());
     }
+    private Cart guest() {
+        when(products.publicVariant(1L)).thenReturn(new ProductClient.PublicVariant(
+            new ProductClient.Variant(1L,101L,201L,new BigDecimal("72832.61"),3,true,"DZD")));
+        return service.addToCart(null,request(1,1),null);
+    }
+    @Test void guestUsesAuthoritativePrice() {
+        Cart c=guest();
+        assertNull(c.getUserId());
+        assertEquals(new BigDecimal("72832.61"),c.getItems().get(0).getPrice());
+        verifyNoInteractions(identities);
+    }
+    @Test void guestCannotAccessOwnedCart() {
+        Cart c=existing();
+        when(carts.findByUuid(c.getUuid())).thenReturn(Optional.of(c));
+        assertEquals(404,assertThrows(ResponseStatusException.class,()->service.get(c.getUuid(),null)).getStatusCode().value());
+    }
+    @Test void associationRotatesGuestCredential() {
+        Cart c=guest();
+        String old=c.getUuid();
+        when(carts.lockByUuid(old)).thenReturn(Optional.of(c));
+        assertSame(c,service.associate(old,token));
+        assertEquals(7L,c.getUserId());
+        assertNotEquals(old,c.getUuid());
+    }
+    @Test void guestCannotCheckout() {
+        Cart c=guest();
+        assertEquals(401,assertThrows(ResponseStatusException.class,()->service.validateCheckout(c.getUuid(),null)).getStatusCode().value());
+    }
 }
