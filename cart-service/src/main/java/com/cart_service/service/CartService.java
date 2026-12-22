@@ -50,11 +50,11 @@ public class CartService {
     }
     @Transactional
     public Cart remove(String uuid, Long itemId, String token) {
-        Cart cart = locked(uuid); cart.getItems().remove(item(cart, itemId)); return carts.save(cart);
+        Cart cart = locked(uuid, customer(token)); cart.getItems().remove(item(cart, itemId)); return carts.save(cart);
     }
     @Transactional
     public void clear(String uuid, String token) {
-        Cart cart = locked(uuid); cart.getItems().clear(); carts.save(cart);
+        Cart cart = locked(uuid, customer(token)); cart.getItems().clear(); carts.save(cart);
     }
     private Cart locked(String uuid, Long owner) {
         return owned(carts.lockByUuid(uuid).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Cart not found")), owner);
