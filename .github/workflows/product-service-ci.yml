@@ -73,3 +73,44 @@ jobs:
           name: product-service-migration-reports
           path: product-service/target/surefire-reports/
           if-no-files-found: ignore
+  repository-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: disposable-root-ci
+          MYSQL_DATABASE: variant_ci
+          MYSQL_USER: variant_ci
+          MYSQL_PASSWORD: disposable-variant-ci
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h localhost"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=12
+    defaults:
+      run:
+        working-directory: product-service
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: maven
+          cache-dependency-path: product-service/pom.xml
+      - name: Verify JPA repository mappings
+        env:
+          VARIANT_TEST_MYSQL: 'true'
+          VARIANT_TEST_PASSWORD: disposable-variant-ci
+        run: mvn -B -Dtest=ProductVariantRepositoryTest test
+      - name: Upload migration test reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: product-service-repository-reports
+          path: product-service/target/surefire-reports/
+          if-no-files-found: ignore
