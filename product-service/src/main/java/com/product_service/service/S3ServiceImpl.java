@@ -33,10 +33,22 @@ public class S3ServiceImpl implements S3Service {
     private String bucketName;
 
     @Override
+    @org.springframework.transaction.annotation.Transactional(rollbackFor = IOException.class)
     public String uploadFile(MultipartFile file, int brandId) throws IOException {
 
-        String fileName =
-                System.currentTimeMillis() + "_" + file.getOriginalFilename();
+        Brand brand = brandRepository.lockById(brandId).orElseThrow(() ->
+                new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.NOT_FOUND, "Brand not found"));
+        if (file.isEmpty() || file.getSize() > 5 * 1024 * 1024)
+            throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.BAD_REQUEST, "Image must be between 1 byte and 5 MB");
+        byte[] bytes = file.getBytes();
+        boolean png = bytes.length >= 8 && java.util.Arrays.equals(java.util.Arrays.copyOf(bytes, 8),
+                new byte[]{(byte)137,80,78,71,13,10,26,10});
+        boolean jpeg = bytes.length >= 3 && bytes[0] == (byte)255 && bytes[1] == (byte)216 && bytes[2] == (byte)255;
+        if (!(png && "image/png".equals(file.getContentType())) && !(jpeg && "image/jpeg".equals(file.getContentType())))
+            throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.UNSUPPORTED_MEDIA_TYPE, "Only PNG and JPEG supported");
+        if (imageRepository.countByBrand_Id(brandId) >= 5)
+            throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.CONFLICT, "Maximum five images per brand");
+        String fileName = java.util.UUID.randomUUID() + (png ? ".png" : ".jpg");
 
         PutObjectRequest request =
                 PutObjectRequest.builder()
@@ -47,7 +59,7 @@ public class S3ServiceImpl implements S3Service {
 
         s3Client.putObject(
                 request,
-                RequestBody.fromBytes(file.getBytes())
+                RequestBody.fromBytes(bytes)
         );
 
         String url = String.format(
@@ -57,11 +69,17 @@ public class S3ServiceImpl implements S3Service {
                 fileName
         );
 
-        Brand brand = brandRepository.findById(brandId).get();
         Image image = new Image();
         image.setBrand(brand);
         image.setUrl(url);
-        imageRepository.save(image);
+        try {
+            imageRepository.saveAndFlush(image);
+        } catch (RuntimeException ex) {
+            try {
+                s3Client.deleteObject(b -> b.bucket(bucketName).key(fileName));
+            } catch (RuntimeException cleanup) { ex.addSuppressed(cleanup); }
+            throw ex;
+        }
 
         return url;
     }

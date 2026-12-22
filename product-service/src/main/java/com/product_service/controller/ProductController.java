@@ -95,6 +95,8 @@ public class ProductController {
                     );
             return ResponseEntity.ok(response);
 
+        } catch (org.springframework.web.server.ResponseStatusException e) {
+            return ResponseEntity.status(e.getStatusCode()).body(new APIResponseDto<>(e.getReason(), e.getStatusCode().value(), null));
         } catch (Exception e) {
             APIResponseDto<List<String>> response =
                     new APIResponseDto<>(

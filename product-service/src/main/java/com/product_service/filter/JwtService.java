@@ -8,7 +8,13 @@ import com.auth0.jwt.algorithms.Algorithm;
 @Service
 public class JwtService {
 
-    private static final String SECRET_KEY = "";
+    private final String SECRET_KEY;
+
+    public JwtService(@org.springframework.beans.factory.annotation.Value("${JWT_SECRET}") String secret) {
+        if (secret == null || secret.getBytes(java.nio.charset.StandardCharsets.UTF_8).length < 32)
+            throw new IllegalArgumentException("JWT_SECRET must contain at least 32 UTF-8 bytes");
+        this.SECRET_KEY = secret;
+    }
 
 
     public String validateTokenAndRetrieveSubject(String token) {

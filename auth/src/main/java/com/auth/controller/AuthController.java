@@ -35,9 +35,7 @@ public class AuthController {
 
     @PostMapping("/store_signup")
     public ResponseEntity<APIResponseDto<String>> newStore(@RequestBody UserDto dto) {
-        dto.setRole("ROLE_STORE");
-        APIResponseDto<String> response = authService.register(dto);
-        return new ResponseEntity<>(response, HttpStatusCode.valueOf(response.getStatus()));
+        throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.FORBIDDEN, "Store accounts require controlled provisioning");
     }
 
     @PostMapping("/customer_signup")
@@ -78,9 +76,14 @@ public class AuthController {
         return new ResponseEntity<>(response, HttpStatusCode.valueOf(response.getStatus()));
     }
 
+    public record UserView(String username, String role) {}
     @GetMapping("/get-user")
-    public User getUserByUsername(@RequestParam String username) {
-        return userRepository.findByUsername(username);
+    public UserView getUserByUsername(@RequestParam String username, Authentication authentication) {
+        if (authentication == null || !username.equals(authentication.getName()))
+            throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.FORBIDDEN);
+        User user = userRepository.findByUsername(username);
+        if (user == null) throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.NOT_FOUND);
+        return new UserView(user.getUsername(), user.getRole());
     }
 
 }

@@ -19,13 +19,18 @@ import java.util.Map;
 @Component
 public class JwtAuthenticationFilter implements GlobalFilter, Ordered {
 
-    private static final String SECRET_KEY = "";
+    private final String SECRET_KEY;
+
+    public JwtAuthenticationFilter(@org.springframework.beans.factory.annotation.Value("${JWT_SECRET}") String secret) {
+        if (secret == null || secret.getBytes(java.nio.charset.StandardCharsets.UTF_8).length < 32)
+            throw new IllegalArgumentException("JWT_SECRET must contain at least 32 UTF-8 bytes");
+        this.SECRET_KEY = secret;
+    }
 
 
     // Open URL
     private static final List<String> openApiEndpoints = List.of(
             "/api/v1/auth/login",
-            "/api/v1/auth/store_signup",
             "/api/v1/auth/customer_signup"
     );
 
@@ -40,8 +45,17 @@ public class JwtAuthenticationFilter implements GlobalFilter, Ordered {
     public Mono<Void> filter(ServerWebExchange exchange, @NonNull GatewayFilterChain chain) {
         String requestPath = exchange.getRequest().getURI().getPath();
 
+        String method = exchange.getRequest().getMethod().name();
+        String uuid = "[0-9a-fA-F-]{36}";
+        boolean guestCart = ("POST".equals(method) && requestPath.equals("/api/v1/cart/add"))
+                || ("GET".equals(method) && requestPath.matches("/api/v1/cart/" + uuid))
+                || (("PATCH".equals(method) || "DELETE".equals(method)) && requestPath.matches("/api/v1/cart/" + uuid + "/items/[0-9]+"))
+                || ("DELETE".equals(method) && requestPath.matches("/api/v1/cart/" + uuid + "/clear"));
+        if (guestCart && exchange.getRequest().getHeaders().getFirst("Authorization") == null)
+            return chain.filter(exchange);
         // Allow public endpoints
-        if (isPublicEndpoint(requestPath)) {
+        if (isPublicEndpoint(requestPath) || (org.springframework.http.HttpMethod.GET.equals(exchange.getRequest().getMethod())
+                && requestPath.matches("/api/v1/product/(list/categories|list/search|list/categories/[0-9]+/subcategories|catalogue|[0-9]+|[0-9]+/variants|variants/[0-9]+)"))) {
             return chain.filter(exchange);
         }
 

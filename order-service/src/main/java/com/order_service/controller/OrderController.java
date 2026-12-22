@@ -20,9 +20,9 @@ public class OrderController {
 
     @PostMapping("/place")
     public ResponseEntity<?> placeOrder(
-            @RequestHeader("X-CART-ID") String uuid) {
+            @RequestHeader("X-CART-ID") String uuid, @RequestHeader("Authorization") String token) {
 
-        Order order = orderService.placeOrder(uuid);
+        Order order = orderService.placeOrder(uuid, token);
 
         return ResponseEntity.ok(Map.of(
                 "message","Order placed successfully",

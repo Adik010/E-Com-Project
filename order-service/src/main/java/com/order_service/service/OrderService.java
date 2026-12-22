@@ -21,8 +21,8 @@ public class OrderService {
         this.cartFeignClient = cartFeignClient;
     }
 
-    public Order placeOrder(String uuid){
-        CartDto cart = cartFeignClient.getCart(uuid);
+    public Order placeOrder(String uuid, String token){
+        CartDto cart = cartFeignClient.getCart(uuid, token);
 
 
         //1. Fetch cart from cart service
@@ -42,6 +42,7 @@ public class OrderService {
         //3. Covert cart items to order items
         for (CartItemDto cartItem : cart.getItems()){
             OrderItem orderItem = new OrderItem();
+            orderItem.setVariantId(cartItem.getVariantId());
             orderItem.setProductId(cartItem.getProductId());
             orderItem.setQuantity(cartItem.getQuantity());
             orderItem.setPrice(cartItem.getPrice());
@@ -56,7 +57,7 @@ public class OrderService {
         Order savedOrder = orderRepository.save(order);
 
         //5. Clear cart via API
-        cartFeignClient.clearCart(uuid);
+        cartFeignClient.clearCart(uuid, token);
 
         return savedOrder;
     }

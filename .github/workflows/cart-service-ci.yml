@@ -1,0 +1,129 @@
+name: Cart and integration CI
+on:
+  push:
+    branches: ['feature/**']
+    paths: ['cart-service/**', 'order-service/**', 'auth/**', 'api-gateway/**', '.github/workflows/cart-service-ci.yml']
+  pull_request:
+    branches: [main]
+    paths: ['cart-service/**', 'order-service/**', 'auth/**', 'api-gateway/**', '.github/workflows/cart-service-ci.yml']
+permissions:
+  contents: read
+jobs:
+  cart-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: maven
+          cache-dependency-path: cart-service/pom.xml
+      - run: mvn -B -Dtest=CartServiceTest,CartControllerTest test
+        working-directory: cart-service
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: cart-test-reports
+          path: cart-service/target/surefire-reports
+  integration-compile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      matrix:
+        service: [auth, order-service, api-gateway]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: maven
+          cache-dependency-path: ${{ matrix.service }}/pom.xml
+      - run: mvn -B -DskipTests compile
+        working-directory: ${{ matrix.service }}
+      - run: mvn -B -Dtest=AuthControllerSecurityTest test
+        if: matrix.service == 'auth'
+        working-directory: auth
+  cart-migration:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: disposable-root
+          MYSQL_DATABASE: cart_ci
+          MYSQL_USER: cart_ci
+          MYSQL_PASSWORD: disposable-cart
+        ports:
+          - 3306:3306
+        options: --health-cmd="mysqladmin ping -h localhost" --health-interval=10s --health-timeout=5s --health-retries=12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: maven
+          cache-dependency-path: cart-service/pom.xml
+      - run: mvn -B -Dtest=CartMigrationTest test
+        working-directory: cart-service
+        env:
+          CART_TEST_MYSQL: 'true'
+          CART_TEST_PASSWORD: disposable-cart
+  cart-repository:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: disposable-root
+          MYSQL_DATABASE: cart_ci
+          MYSQL_USER: cart_ci
+          MYSQL_PASSWORD: disposable-cart
+        ports:
+          - 3306:3306
+        options: --health-cmd="mysqladmin ping -h localhost" --health-interval=10s --health-timeout=5s --health-retries=12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: maven
+          cache-dependency-path: cart-service/pom.xml
+      - run: mvn -B -Dtest=CartRepositoryTest test
+        working-directory: cart-service
+        env:
+          CART_TEST_MYSQL: 'true'
+          CART_TEST_PASSWORD: disposable-cart
+  cart-merge-transaction:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: disposable-root
+          MYSQL_DATABASE: cart_ci
+          MYSQL_USER: cart_ci
+          MYSQL_PASSWORD: disposable-cart
+        ports:
+          - 3306:3306
+        options: --health-cmd="mysqladmin ping -h localhost" --health-interval=10s --health-timeout=5s --health-retries=12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: maven
+          cache-dependency-path: cart-service/pom.xml
+      - run: mvn -B -Dtest=CartMergeTransactionTest test
+        working-directory: cart-service
+        env:
+          CART_TEST_MYSQL: 'true'
+          CART_TEST_PASSWORD: disposable-cart
