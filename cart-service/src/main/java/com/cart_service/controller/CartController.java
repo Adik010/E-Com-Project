@@ -39,6 +39,12 @@ public class CartController {
     public View get(@PathVariable String uuid, @RequestHeader(value="Authorization", required=false) String token) {
         return view(cartService.get(uuid, token));
     }
+    public record MergeRequest(String guestUuid, String targetUuid) {}
+    @PostMapping("/merge")
+    public ResponseEntity<View> merge(@RequestBody MergeRequest request, @RequestHeader("Authorization") String token) {
+        Cart cart = cartService.merge(request.guestUuid(), request.targetUuid(), token);
+        return ResponseEntity.ok().header("X-CART-ID", cart.getUuid()).body(view(cart));
+    }
     @PostMapping("/{uuid}/associate")
     public ResponseEntity<View> associate(@PathVariable String uuid, @RequestHeader("Authorization") String token) {
         Cart cart = cartService.associate(uuid, token);
