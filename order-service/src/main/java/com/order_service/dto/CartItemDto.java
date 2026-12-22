@@ -11,6 +11,7 @@ import java.math.BigDecimal;
 @AllArgsConstructor
 
 public class CartItemDto {
+    private Long variantId;
     private Long productId;
     private Long brandId;
     private Integer quantity;
