@@ -71,8 +71,8 @@ class ProductVariantSecurityTest {
     @Test void storeCanRead() throws Exception {
         mvc.perform(get(URL).with(user("store").roles("STORE"))).andExpect(status().isOk());
     }
-    @Test void anonymousCannotRead() throws Exception {
-        mvc.perform(get(URL)).andExpect(status().isUnauthorized());
-        verifyNoInteractions(service);
+    @Test void anonymousCanRead() throws Exception {
+        mvc.perform(get(URL)).andExpect(status().isOk());
+        verify(service).listActive(101);
     }
 }
