@@ -43,3 +43,6 @@ jobs:
           cache-dependency-path: ${{ matrix.service }}/pom.xml
       - run: mvn -B -DskipTests compile
         working-directory: ${{ matrix.service }}
+      - run: mvn -B -Dtest=AuthControllerSecurityTest test
+        if: matrix.service == 'auth'
+        working-directory: auth
