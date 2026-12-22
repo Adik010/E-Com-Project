@@ -41,7 +41,8 @@ public class JwtAuthenticationFilter implements GlobalFilter, Ordered {
         String requestPath = exchange.getRequest().getURI().getPath();
 
         // Allow public endpoints
-        if (isPublicEndpoint(requestPath)) {
+        if (isPublicEndpoint(requestPath) || (org.springframework.http.HttpMethod.GET.equals(exchange.getRequest().getMethod())
+                && requestPath.matches("/api/v1/product/(list/categories|list/search|list/categories/[0-9]+/subcategories|catalogue|[0-9]+|[0-9]+/variants|variants/[0-9]+)"))) {
             return chain.filter(exchange);
         }
 
