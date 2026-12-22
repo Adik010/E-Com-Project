@@ -40,9 +40,29 @@ public class JwtFilter extends OncePerRequestFilter {
         String authHeader = request.getHeader("Authorization");
         if (authHeader != null && authHeader.startsWith("Bearer ")) {
             String jwt = authHeader.substring(7);
-            String username = jwtService.validateTokenAndRetrieveSubject(jwt);
+            String username;
+            try {
+                username = jwtService.validateTokenAndRetrieveSubject(jwt);
+                if (username == null || username.isBlank()) throw new IllegalArgumentException("Missing subject");
+            } catch (com.auth0.jwt.exceptions.JWTVerificationException | IllegalArgumentException ex) {
+                SecurityContextHolder.clearContext();
+                response.sendError(401, "Invalid bearer token");
+                return;
+            }
 
-            UserDto user = authServiceFeignClient.getUserByUsername(username,authHeader);
+            UserDto user;
+            try {
+                user = authServiceFeignClient.getUserByUsername(username, authHeader);
+            } catch (feign.FeignException ex) {
+                SecurityContextHolder.clearContext();
+                response.sendError(ex.status() == 401 || ex.status() == 403 || ex.status() == 404 ? 401 : 503);
+                return;
+            }
+            if (user == null || user.getRole() == null || user.getRole().isBlank()) {
+                SecurityContextHolder.clearContext();
+                response.sendError(401);
+                return;
+            }
 
 
 
