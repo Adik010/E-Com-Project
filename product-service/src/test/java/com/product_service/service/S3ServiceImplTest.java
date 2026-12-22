@@ -17,7 +17,7 @@ class S3ServiceImplTest {
     @BeforeEach void setup() {
         s3=mock(S3Client.class); brands=mock(BrandRepository.class); images=mock(ImageRepository.class);
         service=new S3ServiceImpl(s3,brands,images);
-        when(brands.findById(1)).thenReturn(Optional.of(new Brand()));
+        when(brands.lockById(1)).thenReturn(Optional.of(new Brand()));
     }
     @Test void rejectsMissingBrand() {
         var file=new MockMultipartFile("file","x.png","image/png",new byte[]{1});
@@ -44,5 +44,8 @@ class S3ServiceImplTest {
         var file=new MockMultipartFile("file","x.png","image/png",new byte[]{(byte)137,80,78,71,13,10,26,10});
         assertEquals(409,assertThrows(ResponseStatusException.class,()->service.uploadFile(file,1)).getStatusCode().value());
         verifyNoInteractions(s3);
+        var order=inOrder(brands,images);
+        order.verify(brands).lockById(1);
+        order.verify(images).countByBrand_Id(1);
     }
 }
