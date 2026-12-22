@@ -41,7 +41,8 @@ public class Inventory {
     public record Line(Long variantId, int quantity, BigDecimal price) {}
 
     @PutMapping("/internal/stock/{id}/{action}")
-    @Transactional
+    // Avoid InnoDB gap locks on absent hold IDs while serializing stock rows.
+    @Transactional(isolation=org.springframework.transaction.annotation.Isolation.READ_COMMITTED)
     public void change(@RequestHeader("X-Service-Key") String secret, @PathVariable Long id,
                        @PathVariable String action, @RequestBody List<Line> lines) {
         if (key.isBlank() || !key.equals(secret)) throw new ResponseStatusException(HttpStatus.FORBIDDEN);

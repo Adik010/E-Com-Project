@@ -2,7 +2,7 @@ package com.product_service;
 
 import com.product_service.entity.*;
 import jakarta.persistence.EntityManager;
-import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.RepeatedTest;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -19,7 +19,7 @@ class InventoryTest {
     @Autowired TransactionTemplate tx;
     @Autowired Inventory inventory;
 
-    @Test void lastUnitCanOnlyBeReservedOnce() throws Exception {
+    @RepeatedTest(5) void lastUnitCanOnlyBeReservedOnce() throws Exception {
         Long id=tx.execute(status->{
             var product=new Products();
             product.setName("Phone");
@@ -40,13 +40,14 @@ class InventoryTest {
         var pool=Executors.newFixedThreadPool(2);
         var gate=new CyclicBarrier(2);
         try {
-            var tasks=List.of(11L,12L).stream().map(order->pool.submit(()->{
+            long first=id*2;
+            var tasks=List.of(first,first+1).stream().map(order->pool.submit(()->{
                 gate.await(10,TimeUnit.SECONDS);
                 try { inventory.change("test-only-key",order,"reserve",lines); return order; }
                 catch (ResponseStatusException ex) { assertEquals(409,ex.getStatusCode().value()); return 0L; }
             })).toList();
             long winner=tasks.get(0).get()+tasks.get(1).get();
-            assertTrue(winner==11 || winner==12);
+            assertTrue(winner==first || winner==first+1);
             inventory.change("test-only-key",winner,"reserve",lines);
             assertEquals(0,(int) tx.execute(s->em.find(ProductVariant.class,id).getQuantity()));
             inventory.change("test-only-key",winner,"release",List.of());
