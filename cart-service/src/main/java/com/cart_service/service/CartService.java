@@ -68,8 +68,9 @@ public class CartService {
     }
     @Transactional(readOnly=true)
     public Cart validateCheckout(String uuid, String token) {
-        customer(token);
-        Cart cart = get(uuid, token);
+        Long owner = customer(token);
+        Cart cart = owned(carts.findByUuid(uuid).orElseThrow(() ->
+            new ResponseStatusException(HttpStatus.NOT_FOUND, "Cart not found")), owner);
         if (cart.getItems().isEmpty()) throw new ResponseStatusException(HttpStatus.CONFLICT, "Empty cart");
         for (CartItem item : cart.getItems()) {
             var variant = validate(item.getVariantId(), token);
