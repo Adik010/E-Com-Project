@@ -31,7 +31,6 @@ public class JwtAuthenticationFilter implements GlobalFilter, Ordered {
     // Open URL
     private static final List<String> openApiEndpoints = List.of(
             "/api/v1/auth/login",
-            "/api/v1/auth/store_signup",
             "/api/v1/auth/customer_signup"
     );
 
