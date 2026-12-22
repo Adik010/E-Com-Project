@@ -61,7 +61,7 @@ public class CartService {
     }
     @Transactional(readOnly=true)
     public Cart get(String uuid, String token) {
-        Long owner = customer(token);
+        Long owner = optionalCustomer(token);
         Cart cart = owned(carts.findByUuid(uuid).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Cart not found")), owner);
         cart.getItems().size();
         return cart;
@@ -143,7 +143,7 @@ public class CartService {
     private ProductClient.Variant validate(Long id, String token) {
         if (id == null) throw new ResponseStatusException(HttpStatus.CONFLICT, "Legacy item must be replaced");
         ProductClient.Variant v;
-        try { v = token == null ? products.publicVariant(id).data() : products.variant(id, token); }
+        try { v = token == null ? java.util.Optional.ofNullable(products.publicVariant(id)).map(ProductClient.PublicVariant::data).orElse(null) : products.variant(id, token); }
         catch (feign.FeignException e) {
             throw new ResponseStatusException(e.status() == 404 ? HttpStatus.NOT_FOUND :
                 e.status() == 401 || e.status() == 403 ? HttpStatus.UNAUTHORIZED : HttpStatus.SERVICE_UNAVAILABLE,
