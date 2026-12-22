@@ -2,10 +2,10 @@ name: Cart and integration CI
 on:
   push:
     branches: ['feature/**']
-    paths: ['cart-service/**', 'order-service/**', 'auth/**', '.github/workflows/cart-service-ci.yml']
+    paths: ['cart-service/**', 'order-service/**', 'auth/**', 'api-gateway/**', '.github/workflows/cart-service-ci.yml']
   pull_request:
     branches: [main]
-    paths: ['cart-service/**', 'order-service/**', 'auth/**', '.github/workflows/cart-service-ci.yml']
+    paths: ['cart-service/**', 'order-service/**', 'auth/**', 'api-gateway/**', '.github/workflows/cart-service-ci.yml']
 permissions:
   contents: read
 jobs:
@@ -32,7 +32,7 @@ jobs:
     timeout-minutes: 15
     strategy:
       matrix:
-        service: [auth, order-service]
+        service: [auth, order-service, api-gateway]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
