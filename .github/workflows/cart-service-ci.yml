@@ -71,3 +71,28 @@ jobs:
         env:
           CART_TEST_MYSQL: 'true'
           CART_TEST_PASSWORD: disposable-cart
+  cart-repository:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: disposable-root
+          MYSQL_DATABASE: cart_ci
+          MYSQL_USER: cart_ci
+          MYSQL_PASSWORD: disposable-cart
+        ports:
+          - 3306:3306
+        options: --health-cmd="mysqladmin ping -h localhost" --health-interval=10s --health-timeout=5s --health-retries=12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - run: mvn -B -Dtest=CartRepositoryTest test
+        working-directory: cart-service
+        env:
+          CART_TEST_MYSQL: 'true'
+          CART_TEST_PASSWORD: disposable-cart
