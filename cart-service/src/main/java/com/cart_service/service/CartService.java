@@ -13,18 +13,20 @@ import java.util.UUID;
 public class CartService {
     private final CartRepository carts;
     private final ProductClient products;
-    public CartService(CartRepository carts, ProductClient products) {
-        this.carts = carts; this.products = products;
+    private final com.cart_service.feign.IdentityClient identities;
+    public CartService(CartRepository carts, ProductClient products, com.cart_service.feign.IdentityClient identities) {
+        this.carts = carts; this.products = products; this.identities = identities;
     }
     @Transactional
     public Cart addToCart(String uuid, AddToCartRequest request, String token) {
         if (request.getVariantId() == null || request.getQuantity() == null || request.getQuantity() <= 0)
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Variant and positive quantity required");
+        Long owner = customer(token);
         var variant = validate(request.getVariantId(), token);
         Cart cart;
         if (uuid == null || uuid.isBlank()) {
-            cart = new Cart(); cart.setUuid(UUID.randomUUID().toString());
-        } else cart = locked(uuid);
+            cart = new Cart(); cart.setUuid(UUID.randomUUID().toString()); cart.setUserId(owner);
+        } else cart = locked(uuid, owner);
         var item = cart.getItems().stream().filter(i -> request.getVariantId().equals(i.getVariantId())).findFirst().orElse(null);
         long quantity = (long) request.getQuantity() + (item == null ? 0 : item.getQuantity());
         checkStock(variant, quantity);
@@ -39,7 +41,7 @@ public class CartService {
     @Transactional
     public Cart update(String uuid, Long itemId, int quantity, String token) {
         if (quantity <= 0) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Positive quantity required");
-        Cart cart = locked(uuid);
+        Cart cart = locked(uuid, customer(token));
         var item = item(cart, itemId);
         var variant = validate(item.getVariantId(), token);
         checkStock(variant, quantity);
@@ -47,15 +49,37 @@ public class CartService {
         return carts.save(cart);
     }
     @Transactional
-    public Cart remove(String uuid, Long itemId) {
+    public Cart remove(String uuid, Long itemId, String token) {
         Cart cart = locked(uuid); cart.getItems().remove(item(cart, itemId)); return carts.save(cart);
     }
     @Transactional
-    public void clear(String uuid) {
+    public void clear(String uuid, String token) {
         Cart cart = locked(uuid); cart.getItems().clear(); carts.save(cart);
     }
-    private Cart locked(String uuid) {
-        return carts.lockByUuid(uuid).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Cart not found"));
+    private Cart locked(String uuid, Long owner) {
+        return owned(carts.lockByUuid(uuid).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Cart not found")), owner);
+    }
+    @Transactional(readOnly=true)
+    public Cart get(String uuid, String token) {
+        Long owner = customer(token);
+        Cart cart = owned(carts.findByUuid(uuid).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Cart not found")), owner);
+        cart.getItems().size();
+        return cart;
+    }
+    private Cart owned(Cart cart, Long owner) {
+        if (!owner.equals(cart.getUserId())) throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Cart not found");
+        return cart;
+    }
+    private Long customer(String token) {
+        if (token == null || !token.startsWith("Bearer ")) throw new ResponseStatusException(HttpStatus.UNAUTHORIZED);
+        com.cart_service.feign.IdentityClient.Identity identity;
+        try { identity = identities.me(token); }
+        catch (feign.FeignException e) {
+            throw new ResponseStatusException(e.status() == 401 || e.status() == 403 ? HttpStatus.UNAUTHORIZED : HttpStatus.SERVICE_UNAVAILABLE, "Identity verification failed");
+        }
+        if (identity == null || identity.id() == null) throw new ResponseStatusException(HttpStatus.UNAUTHORIZED);
+        if (!"ROLE_CUSTOMER".equals(identity.role())) throw new ResponseStatusException(HttpStatus.FORBIDDEN);
+        return identity.id();
     }
     private CartItem item(Cart cart, Long id) {
         return cart.getItems().stream().filter(i -> id.equals(i.getId())).findFirst()
