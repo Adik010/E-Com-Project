@@ -19,7 +19,13 @@ import java.util.Map;
 @Component
 public class JwtAuthenticationFilter implements GlobalFilter, Ordered {
 
-    private static final String SECRET_KEY = "";
+    private final String SECRET_KEY;
+
+    public JwtAuthenticationFilter(@org.springframework.beans.factory.annotation.Value("${JWT_SECRET}") String secret) {
+        if (secret == null || secret.getBytes(java.nio.charset.StandardCharsets.UTF_8).length < 32)
+            throw new IllegalArgumentException("JWT_SECRET must contain at least 32 UTF-8 bytes");
+        this.SECRET_KEY = secret;
+    }
 
 
     // Open URL
