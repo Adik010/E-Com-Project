@@ -28,6 +28,10 @@ public class ProductSecurityConfig {
                     req.requestMatchers("/api/v1/product/add").hasRole("STORE")
                             .requestMatchers(HttpMethod.POST, "/api/v1/product/*/variants").hasRole("STORE")
                             .requestMatchers("/api/v1/product/admin/**", "/api/v1/product/upload").hasRole("STORE")
+                            .requestMatchers(HttpMethod.GET, "/api/v1/product/list/categories", "/api/v1/product/list/search",
+                                    "/api/v1/product/list/categories/*/subcategories", "/api/v1/product/catalogue",
+                                    "/api/v1/product/{productId:[0-9]+}", "/api/v1/product/{productId:[0-9]+}/variants",
+                                    "/api/v1/product/variants/{variantId:[0-9]+}").permitAll()
                             .anyRequest()
                             .authenticated();
         }).httpBasic(Customizer.withDefaults())
