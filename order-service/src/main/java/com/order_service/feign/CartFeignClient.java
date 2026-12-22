@@ -7,11 +7,11 @@ import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 
-@FeignClient(name = "cart-service", url = "http://localhost:8083")
+@FeignClient(name = "cart-service")
 public interface CartFeignClient {
     @GetMapping("/api/v1/cart/{uuid}")
-    CartDto getCart(@PathVariable("uuid") String uuid);
+    CartDto getCart(@PathVariable("uuid") String uuid, @org.springframework.web.bind.annotation.RequestHeader("Authorization") String token);
 
     @DeleteMapping("/api/v1/cart/{uuid}/clear")
-    void clearCart(@PathVariable("uuid") String uuid);
+    void clearCart(@PathVariable("uuid") String uuid, @org.springframework.web.bind.annotation.RequestHeader("Authorization") String token);
 }
