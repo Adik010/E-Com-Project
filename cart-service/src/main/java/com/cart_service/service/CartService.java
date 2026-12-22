@@ -66,6 +66,18 @@ public class CartService {
         cart.getItems().size();
         return cart;
     }
+    @Transactional(readOnly=true)
+    public Cart validateCheckout(String uuid, String token) {
+        Cart cart = get(uuid, token);
+        if (cart.getItems().isEmpty()) throw new ResponseStatusException(HttpStatus.CONFLICT, "Empty cart");
+        for (CartItem item : cart.getItems()) {
+            var variant = validate(item.getVariantId(), token);
+            checkStock(variant, item.getQuantity());
+            if (variant.price().compareTo(item.getPrice()) != 0)
+                throw new ResponseStatusException(HttpStatus.CONFLICT, "Price changed; refresh item quantity before checkout");
+        }
+        return cart;
+    }
     private Cart owned(Cart cart, Long owner) {
         if (!owner.equals(cart.getUserId())) throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Cart not found");
         return cart;
