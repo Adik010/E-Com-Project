@@ -27,6 +27,7 @@ public class ProductSecurityConfig {
                 .authorizeHttpRequests(req -> {
                     req.requestMatchers("/api/v1/product/add").hasRole("STORE")
                             .requestMatchers(HttpMethod.POST, "/api/v1/product/*/variants").hasRole("STORE")
+                            .requestMatchers("/api/v1/product/admin/**", "/api/v1/product/upload").hasRole("STORE")
                             .anyRequest()
                             .authenticated();
         }).httpBasic(Customizer.withDefaults())
