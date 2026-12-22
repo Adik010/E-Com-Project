@@ -36,8 +36,8 @@ public class CartController {
     }
     @GetMapping("/{uuid}")
     @Transactional(readOnly=true)
-    public View get(@PathVariable String uuid) {
-        return view(carts.findByUuid(uuid).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Cart not found")));
+    public View get(@PathVariable String uuid, @RequestHeader("Authorization") String token) {
+        return view(cartService.get(uuid, token));
     }
     @PatchMapping("/{uuid}/items/{itemId}")
     public View update(@PathVariable String uuid, @PathVariable Long itemId,
@@ -45,9 +45,9 @@ public class CartController {
         return view(cartService.update(uuid, itemId, request.quantity(), token));
     }
     @DeleteMapping("/{uuid}/items/{itemId}")
-    public View remove(@PathVariable String uuid, @PathVariable Long itemId) {
-        return view(cartService.remove(uuid, itemId));
+    public View remove(@PathVariable String uuid, @PathVariable Long itemId, @RequestHeader("Authorization") String token) {
+        return view(cartService.remove(uuid, itemId, token));
     }
     @DeleteMapping("/{uuid}/clear")
-    public void clear(@PathVariable String uuid) { cartService.clear(uuid); }
+    public void clear(@PathVariable String uuid, @RequestHeader("Authorization") String token) { cartService.clear(uuid, token); }
 }
