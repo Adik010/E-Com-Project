@@ -20,7 +20,7 @@ jobs:
           java-version: '17'
           cache: maven
           cache-dependency-path: cart-service/pom.xml
-      - run: mvn -B -Dtest=CartServiceTest test
+      - run: mvn -B -Dtest=CartServiceTest,CartControllerTest test
         working-directory: cart-service
       - uses: actions/upload-artifact@v4
         if: always()
