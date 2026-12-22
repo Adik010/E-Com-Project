@@ -74,4 +74,27 @@ class CartServiceTest {
         assertEquals(400,assertThrows(ResponseStatusException.class, () -> service.addToCart(null,request(1,0),token)).getStatusCode().value());
         verifyNoInteractions(products);
     }
+    @Test void checkoutAcceptsCurrentPriceAndStock() {
+        Cart c = existing();
+        when(carts.findByUuid(c.getUuid())).thenReturn(Optional.of(c));
+        assertSame(c,service.validateCheckout(c.getUuid(),token));
+    }
+    @Test void checkoutRejectsPriceChange() {
+        Cart c = existing();
+        when(carts.findByUuid(c.getUuid())).thenReturn(Optional.of(c));
+        when(products.variant(1L,token)).thenReturn(new ProductClient.Variant(1L,101L,201L,new BigDecimal("80000"),3,true,"DZD"));
+        assertEquals(409,assertThrows(ResponseStatusException.class,()->service.validateCheckout(c.getUuid(),token)).getStatusCode().value());
+    }
+    @Test void checkoutRejectsUnavailableStock() {
+        Cart c = existing();
+        when(carts.findByUuid(c.getUuid())).thenReturn(Optional.of(c));
+        when(products.variant(1L,token)).thenReturn(new ProductClient.Variant(1L,101L,201L,new BigDecimal("72832.61"),0,true,"DZD"));
+        assertEquals(409,assertThrows(ResponseStatusException.class,()->service.validateCheckout(c.getUuid(),token)).getStatusCode().value());
+    }
+    @Test void checkoutRejectsEmptyCart() {
+        Cart c = existing();
+        c.getItems().clear();
+        when(carts.findByUuid(c.getUuid())).thenReturn(Optional.of(c));
+        assertEquals(409,assertThrows(ResponseStatusException.class,()->service.validateCheckout(c.getUuid(),token)).getStatusCode().value());
+    }
 }
