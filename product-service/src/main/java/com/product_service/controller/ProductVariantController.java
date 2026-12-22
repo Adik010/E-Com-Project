@@ -30,6 +30,11 @@ public class ProductVariantController {
         return ResponseEntity.ok(new APIResponseDto<>("Variants retrieved", 200, service.listActive(productId)));
     }
 
+    @GetMapping("/internal/variants/{variantId}")
+    public ProductVariantDto validation(@PathVariable Long variantId) {
+        return service.getVariant(variantId);
+    }
+
     @GetMapping("/variants/{variantId}")
     public ResponseEntity<APIResponseDto<ProductVariantDto>> get(@PathVariable Long variantId) {
         return ResponseEntity.ok(new APIResponseDto<>("Variant retrieved", 200, service.getVariant(variantId)));
