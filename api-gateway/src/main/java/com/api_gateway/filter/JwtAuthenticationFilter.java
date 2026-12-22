@@ -40,6 +40,14 @@ public class JwtAuthenticationFilter implements GlobalFilter, Ordered {
     public Mono<Void> filter(ServerWebExchange exchange, @NonNull GatewayFilterChain chain) {
         String requestPath = exchange.getRequest().getURI().getPath();
 
+        String method = exchange.getRequest().getMethod().name();
+        String uuid = "[0-9a-fA-F-]{36}";
+        boolean guestCart = ("POST".equals(method) && requestPath.equals("/api/v1/cart/add"))
+                || ("GET".equals(method) && requestPath.matches("/api/v1/cart/" + uuid))
+                || (("PATCH".equals(method) || "DELETE".equals(method)) && requestPath.matches("/api/v1/cart/" + uuid + "/items/[0-9]+"))
+                || ("DELETE".equals(method) && requestPath.matches("/api/v1/cart/" + uuid + "/clear"));
+        if (guestCart && exchange.getRequest().getHeaders().getFirst("Authorization") == null)
+            return chain.filter(exchange);
         // Allow public endpoints
         if (isPublicEndpoint(requestPath) || (org.springframework.http.HttpMethod.GET.equals(exchange.getRequest().getMethod())
                 && requestPath.matches("/api/v1/product/(list/categories|list/search|list/categories/[0-9]+/subcategories|catalogue|[0-9]+|[0-9]+/variants|variants/[0-9]+)"))) {
