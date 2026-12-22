@@ -21,7 +21,7 @@ public class CartService {
     public Cart addToCart(String uuid, AddToCartRequest request, String token) {
         if (request.getVariantId() == null || request.getQuantity() == null || request.getQuantity() <= 0)
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Variant and positive quantity required");
-        Long owner = customer(token);
+        Long owner = optionalCustomer(token);
         var variant = validate(request.getVariantId(), token);
         Cart cart;
         if (uuid == null || uuid.isBlank()) {
@@ -41,7 +41,7 @@ public class CartService {
     @Transactional
     public Cart update(String uuid, Long itemId, int quantity, String token) {
         if (quantity <= 0) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Positive quantity required");
-        Cart cart = locked(uuid, customer(token));
+        Cart cart = locked(uuid, optionalCustomer(token));
         var item = item(cart, itemId);
         var variant = validate(item.getVariantId(), token);
         checkStock(variant, quantity);
@@ -50,11 +50,11 @@ public class CartService {
     }
     @Transactional
     public Cart remove(String uuid, Long itemId, String token) {
-        Cart cart = locked(uuid, customer(token)); cart.getItems().remove(item(cart, itemId)); return carts.save(cart);
+        Cart cart = locked(uuid, optionalCustomer(token)); cart.getItems().remove(item(cart, itemId)); return carts.save(cart);
     }
     @Transactional
     public void clear(String uuid, String token) {
-        Cart cart = locked(uuid, customer(token)); cart.getItems().clear(); carts.save(cart);
+        Cart cart = locked(uuid, optionalCustomer(token)); cart.getItems().clear(); carts.save(cart);
     }
     private Cart locked(String uuid, Long owner) {
         return owned(carts.lockByUuid(uuid).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Cart not found")), owner);
@@ -68,6 +68,7 @@ public class CartService {
     }
     @Transactional(readOnly=true)
     public Cart validateCheckout(String uuid, String token) {
+        customer(token);
         Cart cart = get(uuid, token);
         if (cart.getItems().isEmpty()) throw new ResponseStatusException(HttpStatus.CONFLICT, "Empty cart");
         for (CartItem item : cart.getItems()) {
@@ -79,8 +80,19 @@ public class CartService {
         return cart;
     }
     private Cart owned(Cart cart, Long owner) {
-        if (!owner.equals(cart.getUserId())) throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Cart not found");
+        if (!java.util.Objects.equals(owner, cart.getUserId())) throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Cart not found");
         return cart;
+    }
+    @Transactional
+    public Cart associate(String uuid, String token) {
+        Long owner = customer(token);
+        Cart cart = locked(uuid, null);
+        cart.setUserId(owner);
+        cart.setUuid(UUID.randomUUID().toString());
+        return carts.save(cart);
+    }
+    private Long optionalCustomer(String token) {
+        return token == null ? null : customer(token);
     }
     private Long customer(String token) {
         if (token == null || !token.startsWith("Bearer ")) throw new ResponseStatusException(HttpStatus.UNAUTHORIZED);
@@ -99,9 +111,8 @@ public class CartService {
     }
     private ProductClient.Variant validate(Long id, String token) {
         if (id == null) throw new ResponseStatusException(HttpStatus.CONFLICT, "Legacy item must be replaced");
-        if (token == null || token.isBlank()) throw new ResponseStatusException(HttpStatus.UNAUTHORIZED);
         ProductClient.Variant v;
-        try { v = products.variant(id, token); }
+        try { v = token == null ? products.publicVariant(id).data() : products.variant(id, token); }
         catch (feign.FeignException e) {
             throw new ResponseStatusException(e.status() == 404 ? HttpStatus.NOT_FOUND :
                 e.status() == 401 || e.status() == 403 ? HttpStatus.UNAUTHORIZED : HttpStatus.SERVICE_UNAVAILABLE,
