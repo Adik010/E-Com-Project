@@ -66,6 +66,8 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
+          cache: maven
+          cache-dependency-path: cart-service/pom.xml
       - run: mvn -B -Dtest=CartMigrationTest test
         working-directory: cart-service
         env:
@@ -91,6 +93,8 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
+          cache: maven
+          cache-dependency-path: cart-service/pom.xml
       - run: mvn -B -Dtest=CartRepositoryTest test
         working-directory: cart-service
         env:
@@ -116,6 +120,8 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
+          cache: maven
+          cache-dependency-path: cart-service/pom.xml
       - run: mvn -B -Dtest=CartMergeTransactionTest test
         working-directory: cart-service
         env:
