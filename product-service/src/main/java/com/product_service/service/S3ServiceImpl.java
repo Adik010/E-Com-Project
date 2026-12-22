@@ -33,9 +33,10 @@ public class S3ServiceImpl implements S3Service {
     private String bucketName;
 
     @Override
+    @org.springframework.transaction.annotation.Transactional(rollbackFor = IOException.class)
     public String uploadFile(MultipartFile file, int brandId) throws IOException {
 
-        Brand brand = brandRepository.findById(brandId).orElseThrow(() ->
+        Brand brand = brandRepository.lockById(brandId).orElseThrow(() ->
                 new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.NOT_FOUND, "Brand not found"));
         if (file.isEmpty() || file.getSize() > 5 * 1024 * 1024)
             throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.BAD_REQUEST, "Image must be between 1 byte and 5 MB");
@@ -72,7 +73,7 @@ public class S3ServiceImpl implements S3Service {
         image.setBrand(brand);
         image.setUrl(url);
         try {
-            imageRepository.save(image);
+            imageRepository.saveAndFlush(image);
         } catch (RuntimeException ex) {
             try {
                 s3Client.deleteObject(b -> b.bucket(bucketName).key(fileName));
