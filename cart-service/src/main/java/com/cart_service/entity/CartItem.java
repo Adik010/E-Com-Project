@@ -19,11 +19,13 @@ public class CartItem {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    private Long variantId;
     private Long productId;
     private Long brandId;
     private Integer quantity;
     private BigDecimal price;
 
+    @com.fasterxml.jackson.annotation.JsonIgnore
     @ManyToOne
     @JoinColumn(name = "cart_id")
     private Cart cart;
