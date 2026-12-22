@@ -91,6 +91,37 @@ public class CartService {
         cart.setUuid(UUID.randomUUID().toString());
         return carts.save(cart);
     }
+    @Transactional
+    public Cart merge(String guestUuid, String targetUuid, String token) {
+        Long owner = customer(token);
+        if (guestUuid == null || targetUuid == null || guestUuid.equals(targetUuid))
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Distinct cart identifiers required");
+        // Acquire locks in stable order to reduce deadlocks.
+        boolean guestFirst = guestUuid.compareTo(targetUuid) < 0;
+        Cart first = locked(guestFirst ? guestUuid : targetUuid, guestFirst ? null : owner);
+        Cart second = locked(guestFirst ? targetUuid : guestUuid, guestFirst ? owner : null);
+        Cart guest = guestFirst ? first : second;
+        Cart target = guestFirst ? second : first;
+        for (CartItem source : guest.getItems()) {
+            var variant = validate(source.getVariantId(), token);
+            var destination = target.getItems().stream()
+                .filter(i -> source.getVariantId().equals(i.getVariantId())).findFirst().orElse(null);
+            long quantity = (long) source.getQuantity() + (destination == null ? 0 : destination.getQuantity());
+            checkStock(variant, quantity);
+            if (destination == null) {
+                destination = new CartItem();
+                destination.setCart(target);
+                destination.setVariantId(variant.variantId());
+                destination.setProductId(variant.productId());
+                destination.setBrandId(variant.brandId());
+                target.getItems().add(destination);
+            }
+            destination.setQuantity((int) quantity);
+            destination.setPrice(variant.price());
+        }
+        carts.delete(guest);
+        return carts.save(target);
+    }
     private Long optionalCustomer(String token) {
         return token == null ? null : customer(token);
     }
