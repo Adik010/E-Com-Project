@@ -10,41 +10,52 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.kafka.annotation.KafkaListener;
 import org.springframework.stereotype.Service;
 
-@Setter
-@Getter
 @Service
 public class NotificationConsumer {
 
     private final EmailService emailService;
     private final SmsService smsService;
 
-    public NotificationConsumer(EmailService emailService, SmsService smsService) {
-        this.emailService = emailService;
-        this.smsService = smsService;
+    private final org.springframework.data.redis.core.StringRedisTemplate redis;
+    private final tools.jackson.databind.ObjectMapper mapper;
+
+    public NotificationConsumer(EmailService emailService,SmsService smsService,
+            org.springframework.data.redis.core.StringRedisTemplate redis,tools.jackson.databind.ObjectMapper mapper) {
+        this.emailService=emailService;
+        this.smsService=smsService;
+        this.redis=redis;
+        this.mapper=mapper;
     }
 
-
-    @KafkaListener(
-            topics = "order-events",
-            groupId = "notification-group"
-    )
-    public void consume(OrderEvent event) {
-
-        System.out.println("Event Received : " + event.getEmail());
-        if(event.getStatus().equals("success")) {
-            emailService.sendEmail(event.getEmail(), "Transaction Completed", "Your order is placed successfully: "+event.getOrderId());
-            smsService.sendSms(event.getMobile(),"Transaction Completed" );
-        }else{
-            emailService.sendEmail(event.getEmail(), "Transaction Incompleted", "Your order is failed: "+event.getOrderId());
-            smsService.sendSms(event.getMobile(), "Transaction Incompleted");
+    @KafkaListener(topics="order-events",groupId="notification-group")
+    public void consume(String payload) {
+        OrderEvent event;
+        try { event = mapper.readValue(payload,OrderEvent.class); }
+        catch (tools.jackson.core.JacksonException invalid) {
+            throw new IllegalArgumentException("Malformed order event",invalid);
         }
-        String subject = "Order Status Update";
-
-        String body =
-                "Order ID : " + event.getOrderId() +
-                        "\nStatus : " + event.getStatus();
-
-
+        if (event==null || event.getOrderId()<=0 || event.getEmail()==null || !event.getEmail().contains("@")
+                || !("success".equals(event.getStatus()) || "failed".equals(event.getStatus())))
+            throw new IllegalArgumentException("Invalid order event");
+        String key="delivery:"+event.getOrderId()+":"+event.getStatus();
+        String message="Order "+event.getOrderId()+" payment "+event.getStatus();
+        deliver(key+":email",()->emailService.sendEmail(event.getEmail(),"Order update",message));
+        if (event.getMobile()!=null && !event.getMobile().isBlank())
+            deliver(key+":sms",()->smsService.sendSms(event.getMobile(),message));
     }
 
+    private void deliver(String key,Runnable send) {
+        var values=redis.opsForValue();
+        if (!Boolean.TRUE.equals(values.setIfAbsent(key,"sending",java.time.Duration.ofMinutes(2)))) {
+            if ("done".equals(values.get(key))) return;
+            throw new IllegalStateException("Delivery in progress");
+        }
+        try {
+            send.run();
+            values.set(key,"done",java.time.Duration.ofDays(30));
+        } catch (RuntimeException e) {
+            redis.delete(key);
+            throw e;
+        }
+    }
 }

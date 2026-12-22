@@ -10,7 +10,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 @Entity
-@Table(name = "orders")
+@Table(name = "orders",uniqueConstraints=@UniqueConstraint(columnNames={"user_id","request_key"}))
 @Getter
 @Setter
 @NoArgsConstructor
@@ -21,6 +21,13 @@ public class Order {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
     private Long userId;
+    @Version private long version;
+    @Column(name="request_key",length=100) private String requestKey;
+    @Column(unique=true) private String snapshot;
+    private String currency;
+    private String email;
+    private java.time.Instant createdAt;
+    private String sessionId;
     private String cartUuid;
     private String orderStatus;
     private BigDecimal totalAmount;

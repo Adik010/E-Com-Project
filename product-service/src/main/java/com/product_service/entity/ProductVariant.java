@@ -17,6 +17,7 @@ public class ProductVariant {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
+    @jakarta.persistence.Version private long version;
 
     @Column(nullable = false, length = 100)
     private String sku;

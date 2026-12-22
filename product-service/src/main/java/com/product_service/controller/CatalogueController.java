@@ -51,7 +51,7 @@ public class CatalogueController {
                 || (minPrice != null && maxPrice != null && minPrice.compareTo(maxPrice) > 0))
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid filters or pagination");
         var cb = em.getCriteriaBuilder();
-        var query = cb.createQuery(ProductVariant.class);
+        var query = cb.createQuery(Item.class);
         var v = query.from(ProductVariant.class);
         var b = v.join("brand");
         var p = b.join("products");
@@ -71,10 +71,10 @@ public class CatalogueController {
         if (minPrice != null) filters.add(cb.ge(v.get("price"), minPrice));
         if (maxPrice != null) filters.add(cb.le(v.get("price"), maxPrice));
         if (inStock) filters.add(cb.gt(v.get("quantity"), 0));
-        query.select(v).where(filters.toArray(Predicate[]::new)).orderBy(cb.asc(v.get("id")));
+        query.select(cb.construct(Item.class, v.get("id"), p.get("id"), p.get("name"),
+                b.get("name"), v.get("sku"), v.get("price"), v.get("quantity"), cb.literal("DZD"))).where(filters.toArray(Predicate[]::new)).orderBy(cb.asc(v.get("id")));
         var rows = em.createQuery(query).setFirstResult(page * size).setMaxResults(size + 1).getResultList();
-        var items = rows.stream().limit(size).map(x -> new Item(x.getId(), x.getBrand().getProducts().getId(),
-                x.getBrand().getProducts().getName(), x.getBrand().getName(), x.getSku(), x.getPrice(), x.getQuantity(), "DZD")).toList();
+        var items = rows.stream().limit(size).toList();
         return new APIResponseDto<>("Catalogue retrieved", 200, new Results(items, page, size, rows.size() > size));
     }
 }

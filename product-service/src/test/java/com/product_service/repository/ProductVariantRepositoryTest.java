@@ -19,7 +19,7 @@ class ProductVariantRepositoryTest {
                 Products.class, Brand.class, Size.class, Image.class, ProductVariant.class}) {
             config.addAnnotatedClass(entity);
         }
-        config.setProperty("hibernate.connection.url", "jdbc:mysql://127.0.0.1:3306/variant_ci");
+        config.setProperty("hibernate.connection.url", "jdbc:mysql://127.0.0.1:" + System.getenv().getOrDefault("MYSQL_TEST_PORT","3306") + "/variant_ci");
         config.setProperty("hibernate.connection.username", "variant_ci");
         config.setProperty("hibernate.connection.password", System.getenv("VARIANT_TEST_PASSWORD"));
         config.setProperty("hibernate.hbm2ddl.auto", "create-drop");

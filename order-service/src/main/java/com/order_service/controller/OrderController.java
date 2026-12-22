@@ -9,7 +9,7 @@ import org.springframework.web.bind.annotation.*;
 import java.util.Map;
 
 @RestController
-@RequestMapping("/api/v1/order")
+
 public class OrderController {
 
     private final OrderService orderService;
@@ -18,11 +18,11 @@ public class OrderController {
         this.orderService = orderService;
     }
 
-    @PostMapping("/place")
+    @PostMapping("/api/v1/order/place")
     public ResponseEntity<?> placeOrder(
-            @RequestHeader("X-CART-ID") String uuid, @RequestHeader("Authorization") String token) {
+            @RequestHeader("X-CART-ID") String uuid, @RequestHeader("Authorization") String token, @org.springframework.web.bind.annotation.RequestHeader("Idempotency-Key") String key) {
 
-        Order order = orderService.placeOrder(uuid, token);
+        Order order = orderService.placeOrder(uuid, token, key);
 
         return ResponseEntity.ok(Map.of(
                 "message","Order placed successfully",
@@ -31,12 +31,13 @@ public class OrderController {
         ));
     }
 
-    @PutMapping("/{orderId}")// Developed this so that it is called after the payment is successful from the payment service
-    public boolean updateOrderStatus(@PathVariable("orderId") long id) {
-        return orderService.markOrderStatus(id);
-
-
+    public record Quote(long amount,String currency,String email,String sessionId) {}
+    @PutMapping("/internal/orders/{id}/{action}")
+    public Quote payment(@PathVariable Long id,@PathVariable String action,
+            @RequestHeader("X-Service-Key") String secret,
+            @RequestHeader(value="Authorization",required=false) String token,
+            @RequestHeader(value="X-Session",required=false) String session) {
+        var o = orderService.payment(id,secret,token,action,session);
+        return new Quote(o.getTotalAmount().movePointRight(2).longValueExact(),o.getCurrency(),o.getEmail(),o.getSessionId());
     }
-
 }
-

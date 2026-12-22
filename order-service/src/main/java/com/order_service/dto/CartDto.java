@@ -12,6 +12,8 @@ import java.util.List;
 
 public class CartDto {
     private String uuid;
+    private long version;
+    private String currency;
     private Long userId;
     private List<CartItemDto> items;
 }

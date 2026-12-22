@@ -73,6 +73,13 @@ public class ProductVariantService {
         return value != null && value.length() > limit;
     }
 
+    @Transactional(readOnly=true)
+    public List<ProductVariantDto> batch(List<Long> ids) {
+        if (ids.isEmpty() || ids.size()>200 || ids.stream().anyMatch(java.util.Objects::isNull))
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
+        return variants.batch(ids).stream().map(this::toDto).toList();
+    }
+
     private ProductVariantDto toDto(ProductVariant v) {
         return new ProductVariantDto(v.getId(), v.getBrand().getProducts().getId(),
                 v.getBrand().getId(), v.getSku(), v.getProcessor(), v.getRam(),

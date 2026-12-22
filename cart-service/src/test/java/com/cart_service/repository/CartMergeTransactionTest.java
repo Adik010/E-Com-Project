@@ -26,7 +26,7 @@ class CartMergeTransactionTest {
     static class Config {
         @Bean LocalContainerEntityManagerFactoryBean entityManagerFactory() {
             var f=new LocalContainerEntityManagerFactoryBean();
-            f.setDataSource(new DriverManagerDataSource("jdbc:mysql://127.0.0.1:3306/cart_ci","cart_ci",System.getenv("CART_TEST_PASSWORD")));
+            f.setDataSource(new DriverManagerDataSource("jdbc:mysql://127.0.0.1:" + System.getenv().getOrDefault("MYSQL_TEST_PORT","3306") + "/cart_ci","cart_ci",System.getenv("CART_TEST_PASSWORD")));
             f.setPackagesToScan("com.cart_service.entity");
             f.setJpaVendorAdapter(new HibernateJpaVendorAdapter());
             f.setJpaPropertyMap(Map.of("hibernate.hbm2ddl.auto","create-drop"));
@@ -46,11 +46,10 @@ class CartMergeTransactionTest {
             String token="Bearer test";
             when(identities.me(token)).thenReturn(new IdentityClient.Identity(7L,"ROLE_CUSTOMER"));
             // First validation succeeds; second fails, regardless of collection ordering.
-            when(products.variant(anyLong(),eq(token))).thenAnswer(new org.mockito.stubbing.Answer<ProductClient.Variant>(){
-                int calls;
-                public ProductClient.Variant answer(org.mockito.invocation.InvocationOnMock i){
-                    return new ProductClient.Variant(i.getArgument(0),101L,201L,BigDecimal.TEN,++calls==1?10:0,true,"DZD");
-                }
+            when(products.batch(org.mockito.ArgumentMatchers.anyList(),eq(token))).thenAnswer(i -> {
+                java.util.List<Long> ids = i.getArgument(0);
+                return ids.stream().map(id -> new ProductClient.Variant(id,101L,201L,BigDecimal.TEN,
+                        id.equals(ids.get(0))?10:0,true,"DZD")).toList();
             });
             tx.executeWithoutResult(status->{
                 Cart guest=new Cart(); guest.setUuid("guest");

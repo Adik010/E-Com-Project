@@ -12,6 +12,6 @@ public interface CartFeignClient {
     @GetMapping("/api/v1/cart/{uuid}/validate")
     CartDto getCart(@PathVariable("uuid") String uuid, @org.springframework.web.bind.annotation.RequestHeader("Authorization") String token);
 
-    @DeleteMapping("/api/v1/cart/{uuid}/clear")
-    void clearCart(@PathVariable("uuid") String uuid, @org.springframework.web.bind.annotation.RequestHeader("Authorization") String token);
+    @DeleteMapping("/api/v1/cart/{uuid}/checkout/{version}")
+    void clearCart(@PathVariable("version") long version, @PathVariable("uuid") String uuid, @org.springframework.web.bind.annotation.RequestHeader("Authorization") String token);
 }

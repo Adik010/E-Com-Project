@@ -21,12 +21,12 @@ public class CartController {
         this.cartService = cartService; this.carts = carts;
     }
     public record Item(Long id, Long variantId, Long productId, Long brandId, Integer quantity, BigDecimal price) {}
-    public record View(String uuid, Long userId, List<Item> items, BigDecimal subtotal, String currency) {}
+    public record View(String uuid, long version, Long userId, List<Item> items, BigDecimal subtotal, String currency) {}
     public record Quantity(int quantity) {}
     private View view(Cart cart) {
         var items = cart.getItems().stream().map(i -> new Item(i.getId(), i.getVariantId(), i.getProductId(), i.getBrandId(), i.getQuantity(), i.getPrice())).toList();
         var subtotal = items.stream().map(i -> i.price().multiply(BigDecimal.valueOf(i.quantity()))).reduce(BigDecimal.ZERO, BigDecimal::add);
-        return new View(cart.getUuid(), cart.getUserId(), items, subtotal, "DZD");
+        return new View(cart.getUuid(), cart.getVersion(), cart.getUserId(), items, subtotal, "DZD");
     }
     @PostMapping("/add")
     public ResponseEntity<View> add(@RequestHeader(value="X-CART-ID", required=false) String uuid,
@@ -63,6 +63,11 @@ public class CartController {
     public View remove(@PathVariable String uuid, @PathVariable Long itemId, @RequestHeader(value="Authorization", required=false) String token) {
         return view(cartService.remove(uuid, itemId, token));
     }
+    @DeleteMapping("/{uuid}/checkout/{version}")
+    public void checkout(@PathVariable String uuid, @PathVariable long version, @RequestHeader("Authorization") String token) {
+        cartService.checkout(uuid, version, token);
+    }
+
     @DeleteMapping("/{uuid}/clear")
     public void clear(@PathVariable String uuid, @RequestHeader(value="Authorization", required=false) String token) { cartService.clear(uuid, token); }
 }

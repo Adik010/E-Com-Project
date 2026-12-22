@@ -25,7 +25,9 @@ public class ProductSecurityConfig {
         http
                 .csrf(AbstractHttpConfigurer::disable)
                 .authorizeHttpRequests(req -> {
-                    req.requestMatchers("/api/v1/product/add").hasRole("STORE")
+                    req.requestMatchers("/internal/stock/**").permitAll()
+                            .requestMatchers("/api/v1/product/admin/**").hasRole("STORE")
+                            .requestMatchers("/api/v1/product/add").hasRole("STORE")
                             .requestMatchers(HttpMethod.POST, "/api/v1/product/*/variants").hasRole("STORE")
                             .requestMatchers("/api/v1/product/admin/**", "/api/v1/product/upload").hasRole("STORE")
                             .requestMatchers(HttpMethod.GET, "/api/v1/product/list/categories", "/api/v1/product/list/search",

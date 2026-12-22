@@ -128,6 +128,8 @@ class CartServiceTest {
     @Test void mergeCombinesSameVariant() {
         Cart target=existing();
         Cart source=guest();
+        service.configureTransactions(mock(org.springframework.transaction.PlatformTransactionManager.class));
+        when(carts.fetchForMerge(source.getUuid())).thenReturn(Optional.of(source));
         when(carts.lockByUuid(source.getUuid())).thenReturn(Optional.of(source));
         assertSame(target,service.merge(source.getUuid(),target.getUuid(),token));
         assertEquals(1,target.getItems().size());
@@ -138,6 +140,8 @@ class CartServiceTest {
         Cart target=existing();
         Cart source=guest();
         source.getItems().get(0).setQuantity(3);
+        service.configureTransactions(mock(org.springframework.transaction.PlatformTransactionManager.class));
+        when(carts.fetchForMerge(source.getUuid())).thenReturn(Optional.of(source));
         when(carts.lockByUuid(source.getUuid())).thenReturn(Optional.of(source));
         assertEquals(409,assertThrows(ResponseStatusException.class,()->service.merge(source.getUuid(),target.getUuid(),token)).getStatusCode().value());
         verify(carts,never()).delete(any(Cart.class));
@@ -147,8 +151,33 @@ class CartServiceTest {
         Cart target=existing();
         Cart source=guest();
         target.setUserId(8L);
+        service.configureTransactions(mock(org.springframework.transaction.PlatformTransactionManager.class));
+        when(carts.fetchForMerge(source.getUuid())).thenReturn(Optional.of(source));
         when(carts.lockByUuid(source.getUuid())).thenReturn(Optional.of(source));
         assertEquals(404,assertThrows(ResponseStatusException.class,()->service.merge(source.getUuid(),target.getUuid(),token)).getStatusCode().value());
         verify(carts,never()).delete(any(Cart.class));
+    }
+
+    @Test void staleCheckoutPreservesEdits() {
+        Cart cart=existing();
+        long version=cart.getVersion();
+        service.addToCart(cart.getUuid(),request(1,1),token);
+        assertEquals(409,assertThrows(ResponseStatusException.class,
+                ()->service.checkout(cart.getUuid(),version,token)).getStatusCode().value());
+        assertEquals(2,cart.getItems().get(0).getQuantity());
+    }
+
+    @Test void checkoutBatchesDistinctVariants() {
+        Cart cart=existing();
+        service.addToCart(cart.getUuid(),request(2,1),token);
+        when(carts.findByUuid(cart.getUuid())).thenReturn(Optional.of(cart));
+        var ids=java.util.List.of(1L,2L);
+        when(products.batch(ids,token)).thenReturn(java.util.List.of(
+            new ProductClient.Variant(2L,101L,201L,new BigDecimal("88165.79"),3,true,"DZD"),
+            new ProductClient.Variant(1L,101L,201L,new BigDecimal("72832.61"),3,true,"DZD")));
+        clearInvocations(products);
+        service.validateCheckout(cart.getUuid(),token);
+        verify(products).batch(ids,token);
+        verifyNoMoreInteractions(products);
     }
 }

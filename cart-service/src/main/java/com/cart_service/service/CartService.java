@@ -36,7 +36,7 @@ public class CartService {
             cart.getItems().add(item);
         }
         item.setQuantity((int) quantity); item.setPrice(variant.price());
-        return carts.save(cart);
+        cart.touch(); return carts.save(cart);
     }
     @Transactional
     public Cart update(String uuid, Long itemId, int quantity, String token) {
@@ -46,16 +46,40 @@ public class CartService {
         var variant = validate(item.getVariantId(), token);
         checkStock(variant, quantity);
         item.setQuantity(quantity); item.setPrice(variant.price());
-        return carts.save(cart);
+        cart.touch(); return carts.save(cart);
     }
     @Transactional
     public Cart remove(String uuid, Long itemId, String token) {
-        Cart cart = locked(uuid, optionalCustomer(token)); cart.getItems().remove(item(cart, itemId)); return carts.save(cart);
+        Cart cart = locked(uuid, optionalCustomer(token)); cart.getItems().remove(item(cart, itemId)); cart.touch(); return carts.save(cart);
     }
     @Transactional
     public void clear(String uuid, String token) {
-        Cart cart = locked(uuid, optionalCustomer(token)); cart.getItems().clear(); carts.save(cart);
+        Cart cart = locked(uuid, optionalCustomer(token)); cart.getItems().clear(); cart.touch(); carts.save(cart);
     }
+    @Transactional
+    public void checkout(String uuid, long version, String token) {
+        Cart cart = locked(uuid, customer(token));
+        if (cart.getVersion()!=version) throw new ResponseStatusException(HttpStatus.CONFLICT,"Cart changed");
+        cart.getItems().clear();
+        cart.touch();
+    }
+
+    private java.util.Map<Long,ProductClient.Variant> batch(Cart cart, String token) {
+        var ids = cart.getItems().stream().map(CartItem::getVariantId).distinct().toList();
+        if (ids.stream().anyMatch(java.util.Objects::isNull) || ids.size()>200)
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Invalid cart");
+        if (ids.isEmpty()) return java.util.Map.of();
+        if (ids.size()==1) return java.util.Map.of(ids.get(0),validate(ids.get(0),token));
+        var result = new java.util.HashMap<Long,ProductClient.Variant>();
+        for (var v : products.batch(ids,token)) {
+            if (v.price()==null || v.price().signum()<=0 || v.availableQuantity()==null
+                    || !"DZD".equals(v.currency()) || result.put(v.variantId(),v)!=null)
+                throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE);
+        }
+        if (!result.keySet().equals(new java.util.HashSet<>(ids))) throw new ResponseStatusException(HttpStatus.CONFLICT);
+        return result;
+    }
+
     private Cart locked(String uuid, Long owner) {
         return owned(carts.lockByUuid(uuid).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Cart not found")), owner);
     }
@@ -72,8 +96,9 @@ public class CartService {
         Cart cart = owned(carts.findByUuid(uuid).orElseThrow(() ->
             new ResponseStatusException(HttpStatus.NOT_FOUND, "Cart not found")), owner);
         if (cart.getItems().isEmpty()) throw new ResponseStatusException(HttpStatus.CONFLICT, "Empty cart");
+        var snapshots = batch(cart, token);
         for (CartItem item : cart.getItems()) {
-            var variant = validate(item.getVariantId(), token);
+            var variant = snapshots.get(item.getVariantId());
             checkStock(variant, item.getQuantity());
             if (variant.price().compareTo(item.getPrice()) != 0)
                 throw new ResponseStatusException(HttpStatus.CONFLICT, "Price changed; refresh item quantity before checkout");
@@ -90,21 +115,37 @@ public class CartService {
         Cart cart = locked(uuid, null);
         cart.setUserId(owner);
         cart.setUuid(UUID.randomUUID().toString());
-        return carts.save(cart);
+        cart.touch(); return carts.save(cart);
     }
-    @Transactional
+    private org.springframework.transaction.support.TransactionTemplate transactions;
+
+    @org.springframework.beans.factory.annotation.Autowired
+    void configureTransactions(org.springframework.transaction.PlatformTransactionManager manager) {
+        transactions = new org.springframework.transaction.support.TransactionTemplate(manager);
+    }
+
     public Cart merge(String guestUuid, String targetUuid, String token) {
         Long owner = customer(token);
         if (guestUuid == null || targetUuid == null || guestUuid.equals(targetUuid))
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Distinct cart identifiers required");
         // Acquire locks in stable order to reduce deadlocks.
+        var before = owned(carts.fetchForMerge(guestUuid).orElseThrow(() ->
+                new ResponseStatusException(HttpStatus.NOT_FOUND)), null);
+        long version = before.getVersion();
+        var snapshots = batch(before, token);
+        return transactions.execute(status -> applyMerge(guestUuid, targetUuid, owner, version, snapshots));
+    }
+
+    private Cart applyMerge(String guestUuid, String targetUuid, Long owner, long version,
+                            java.util.Map<Long,ProductClient.Variant> snapshots) {
         boolean guestFirst = guestUuid.compareTo(targetUuid) < 0;
         Cart first = locked(guestFirst ? guestUuid : targetUuid, guestFirst ? null : owner);
         Cart second = locked(guestFirst ? targetUuid : guestUuid, guestFirst ? owner : null);
         Cart guest = guestFirst ? first : second;
         Cart target = guestFirst ? second : first;
+        if (guest.getVersion()!=version) throw new ResponseStatusException(HttpStatus.CONFLICT,"Guest cart changed");
         for (CartItem source : guest.getItems()) {
-            var variant = validate(source.getVariantId(), token);
+            var variant = snapshots.get(source.getVariantId());
             var destination = target.getItems().stream()
                 .filter(i -> source.getVariantId().equals(i.getVariantId())).findFirst().orElse(null);
             long quantity = (long) source.getQuantity() + (destination == null ? 0 : destination.getQuantity());
@@ -120,6 +161,7 @@ public class CartService {
             destination.setQuantity((int) quantity);
             destination.setPrice(variant.price());
         }
+        target.touch();
         carts.delete(guest);
         return carts.save(target);
     }

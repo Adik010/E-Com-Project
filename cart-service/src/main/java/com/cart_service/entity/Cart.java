@@ -17,6 +17,8 @@ public class Cart {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
+    private long version;
+    public void touch() { version = Math.incrementExact(version); }
 
     @Column(unique = true)
     private String uuid;
