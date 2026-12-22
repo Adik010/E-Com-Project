@@ -30,28 +30,33 @@ public class CartController {
     }
     @PostMapping("/add")
     public ResponseEntity<View> add(@RequestHeader(value="X-CART-ID", required=false) String uuid,
-                                    @RequestHeader("Authorization") String token, @RequestBody AddToCartRequest request) {
+                                    @RequestHeader(value="Authorization", required=false) String token, @RequestBody AddToCartRequest request) {
         Cart cart = cartService.addToCart(uuid, request, token);
         return ResponseEntity.ok().header("X-CART-ID", cart.getUuid()).body(view(cart));
     }
     @GetMapping("/{uuid}")
     @Transactional(readOnly=true)
-    public View get(@PathVariable String uuid, @RequestHeader("Authorization") String token) {
+    public View get(@PathVariable String uuid, @RequestHeader(value="Authorization", required=false) String token) {
         return view(cartService.get(uuid, token));
     }
+    @PostMapping("/{uuid}/associate")
+    public ResponseEntity<View> associate(@PathVariable String uuid, @RequestHeader("Authorization") String token) {
+        Cart cart = cartService.associate(uuid, token);
+        return ResponseEntity.ok().header("X-CART-ID", cart.getUuid()).body(view(cart));
+    }
     @GetMapping("/{uuid}/validate")
-    public View validate(@PathVariable String uuid, @RequestHeader("Authorization") String token) {
+    public View validate(@PathVariable String uuid, @RequestHeader(value="Authorization", required=false) String token) {
         return view(cartService.validateCheckout(uuid, token));
     }
     @PatchMapping("/{uuid}/items/{itemId}")
     public View update(@PathVariable String uuid, @PathVariable Long itemId,
-                       @RequestHeader("Authorization") String token, @RequestBody Quantity request) {
+                       @RequestHeader(value="Authorization", required=false) String token, @RequestBody Quantity request) {
         return view(cartService.update(uuid, itemId, request.quantity(), token));
     }
     @DeleteMapping("/{uuid}/items/{itemId}")
-    public View remove(@PathVariable String uuid, @PathVariable Long itemId, @RequestHeader("Authorization") String token) {
+    public View remove(@PathVariable String uuid, @PathVariable Long itemId, @RequestHeader(value="Authorization", required=false) String token) {
         return view(cartService.remove(uuid, itemId, token));
     }
     @DeleteMapping("/{uuid}/clear")
-    public void clear(@PathVariable String uuid, @RequestHeader("Authorization") String token) { cartService.clear(uuid, token); }
+    public void clear(@PathVariable String uuid, @RequestHeader(value="Authorization", required=false) String token) { cartService.clear(uuid, token); }
 }
