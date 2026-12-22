@@ -24,7 +24,7 @@ jobs:
           cache: maven
           cache-dependency-path: product-service/pom.xml
       - name: Compile and run isolated tests
-        run: mvn -B -Dtest=ProductVariantServiceTest,ProductVariantControllerTest,ProductVariantSecurityTest test
+        run: mvn -B -Dtest=ProductVariantServiceTest,ProductVariantControllerTest,ProductVariantSecurityTest,ProductDetailsControllerTest test
       - name: Upload test reports
         if: always()
         uses: actions/upload-artifact@v4
