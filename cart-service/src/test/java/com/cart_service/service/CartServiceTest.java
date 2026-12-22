@@ -125,4 +125,30 @@ class CartServiceTest {
         Cart c=guest();
         assertEquals(401,assertThrows(ResponseStatusException.class,()->service.validateCheckout(c.getUuid(),null)).getStatusCode().value());
     }
+    @Test void mergeCombinesSameVariant() {
+        Cart target=existing();
+        Cart source=guest();
+        when(carts.lockByUuid(source.getUuid())).thenReturn(Optional.of(source));
+        assertSame(target,service.merge(source.getUuid(),target.getUuid(),token));
+        assertEquals(1,target.getItems().size());
+        assertEquals(2,target.getItems().get(0).getQuantity());
+        verify(carts).delete(source);
+    }
+    @Test void mergeRejectsExcessStock() {
+        Cart target=existing();
+        Cart source=guest();
+        source.getItems().get(0).setQuantity(3);
+        when(carts.lockByUuid(source.getUuid())).thenReturn(Optional.of(source));
+        assertEquals(409,assertThrows(ResponseStatusException.class,()->service.merge(source.getUuid(),target.getUuid(),token)).getStatusCode().value());
+        verify(carts,never()).delete(any(Cart.class));
+        assertEquals(1,target.getItems().get(0).getQuantity());
+    }
+    @Test void mergeRejectsForeignTarget() {
+        Cart target=existing();
+        Cart source=guest();
+        target.setUserId(8L);
+        when(carts.lockByUuid(source.getUuid())).thenReturn(Optional.of(source));
+        assertEquals(404,assertThrows(ResponseStatusException.class,()->service.merge(source.getUuid(),target.getUuid(),token)).getStatusCode().value());
+        verify(carts,never()).delete(any(Cart.class));
+    }
 }
