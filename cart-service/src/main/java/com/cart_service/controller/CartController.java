@@ -39,6 +39,10 @@ public class CartController {
     public View get(@PathVariable String uuid, @RequestHeader("Authorization") String token) {
         return view(cartService.get(uuid, token));
     }
+    @GetMapping("/{uuid}/validate")
+    public View validate(@PathVariable String uuid, @RequestHeader("Authorization") String token) {
+        return view(cartService.validateCheckout(uuid, token));
+    }
     @PatchMapping("/{uuid}/items/{itemId}")
     public View update(@PathVariable String uuid, @PathVariable Long itemId,
                        @RequestHeader("Authorization") String token, @RequestBody Quantity request) {
