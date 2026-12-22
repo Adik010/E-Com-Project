@@ -9,6 +9,7 @@ import java.math.BigDecimal;
 @NoArgsConstructor
 @AllArgsConstructor
 public class AddToCartRequest {
+    private Long variantId;
     private Long productId;
     private Long brandId;
     private Integer quantity;
