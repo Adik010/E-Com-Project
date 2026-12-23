@@ -12,6 +12,7 @@ import java.math.BigDecimal;
 @RestController
 @RequestMapping("/api/v1/product/admin")
 public class CatalogueAdminController {
+    @jakarta.persistence.PersistenceContext jakarta.persistence.EntityManager em;
     private final ProductsRepository products;
     private final SubCategoryRepository subcategories;
     private final BrandRepository brands;
@@ -67,7 +68,11 @@ public class CatalogueAdminController {
             if (r.quantity() < 0) throw invalid();
             v.setQuantity(r.quantity());
         }
-        if (r.price() != null) v.setPrice(price(r.price()));
+        if (r.price() != null) {
+            var amount = price(r.price());
+            if (em!=null) com.product_service.Inventory.recordPrice(em,v,amount);
+            v.setPrice(amount);
+        }
         if (r.active() != null) v.setActive(r.active());
         variants.saveAndFlush(v);
         return new APIResponseDto<>("Inventory updated", 200,

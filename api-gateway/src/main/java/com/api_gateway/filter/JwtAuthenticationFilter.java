@@ -54,7 +54,9 @@ public class JwtAuthenticationFilter implements GlobalFilter, Ordered {
         if (guestCart && exchange.getRequest().getHeaders().getFirst("Authorization") == null)
             return chain.filter(exchange);
         // Allow public endpoints
-        if (isPublicEndpoint(requestPath) || (org.springframework.http.HttpMethod.GET.equals(exchange.getRequest().getMethod())
+        if (("POST".equals(method) && requestPath.equals("/api/v1/payment/webhook"))
+                || ("GET".equals(method) && requestPath.equals("/api/v1/payment/return"))
+                || isPublicEndpoint(requestPath) || (org.springframework.http.HttpMethod.GET.equals(exchange.getRequest().getMethod())
                 && requestPath.matches("/api/v1/product/(list/categories|list/search|list/categories/[0-9]+/subcategories|catalogue|[0-9]+|[0-9]+/variants|variants/[0-9]+)"))) {
             return chain.filter(exchange);
         }
@@ -74,8 +76,6 @@ public class JwtAuthenticationFilter implements GlobalFilter, Ordered {
 
             String role = jwt.getClaim("role").asString();
 
-            System.out.println("Request path: " + requestPath);
-            System.out.println("Role from token: " + role);
 
             if (!isAuthorized(requestPath, role)) {
                 exchange.getResponse().setStatusCode(HttpStatus.FORBIDDEN);
@@ -105,7 +105,6 @@ public class JwtAuthenticationFilter implements GlobalFilter, Ordered {
             List<String> allowedRoles = entry.getValue();
 
             if (path.startsWith(protectedPath)) {
-                System.out.println("Matched protected path: " + protectedPath + " | Allowed roles: " + allowedRoles);
                 return allowedRoles.contains(role);
             }
         }

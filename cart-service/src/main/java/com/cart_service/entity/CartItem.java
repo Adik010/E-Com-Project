@@ -12,13 +12,14 @@ import java.math.BigDecimal;
 @NoArgsConstructor
 @AllArgsConstructor
 @Entity
-@Table(name = "cart_items")
+@Table(name = "cart_items", uniqueConstraints=@jakarta.persistence.UniqueConstraint(columnNames={"cart_id","variant_id"}))
 public class CartItem {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    @jakarta.persistence.Column(name="variant_id")
     private Long variantId;
     private Long productId;
     private Long brandId;

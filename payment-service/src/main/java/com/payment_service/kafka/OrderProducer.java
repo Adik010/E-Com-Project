@@ -16,9 +16,8 @@ public class OrderProducer {
 
     public void sendOrderEvent(OrderEvent event) {
 
-        kafkaTemplate.send(TOPIC, event);
+        kafkaTemplate.send(TOPIC, Long.toString(event.getOrderId()), event).join();
 
-        System.out.println("Event Sent : " + event);
     }
 }
 

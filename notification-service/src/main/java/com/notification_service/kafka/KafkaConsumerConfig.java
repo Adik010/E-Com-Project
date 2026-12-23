@@ -1,56 +1,22 @@
 package com.notification_service.kafka;
 
-import com.notification_service.dto.OrderEvent;
-import org.apache.kafka.clients.consumer.ConsumerConfig;
-import org.apache.kafka.common.serialization.StringDeserializer;
+import org.apache.kafka.common.TopicPartition;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.kafka.config.ConcurrentKafkaListenerContainerFactory;
-import org.springframework.kafka.core.*;
-import org.springframework.kafka.support.serializer.JacksonJsonDeserializer;
-
-import java.util.HashMap;
-import java.util.Map;
+import org.springframework.kafka.core.KafkaTemplate;
+import org.springframework.kafka.listener.DeadLetterPublishingRecoverer;
+import org.springframework.kafka.listener.DefaultErrorHandler;
+import org.springframework.util.backoff.FixedBackOff;
 
 @Configuration
 public class KafkaConsumerConfig {
-
     @Bean
-    public ConsumerFactory<String, OrderEvent> consumerFactory() {
-
-        Map<String, Object> config = new HashMap<>();
-
-        config.put(
-                ConsumerConfig.BOOTSTRAP_SERVERS_CONFIG,
-                "localhost:9092"
-        );
-
-        config.put(
-                ConsumerConfig.GROUP_ID_CONFIG,
-                "notification-group"
-        );
-
-        JacksonJsonDeserializer<OrderEvent> deserializer =
-                new JacksonJsonDeserializer<>(OrderEvent.class);
-
-        deserializer.addTrustedPackages("*");
-
-        return new DefaultKafkaConsumerFactory<>(
-                config,
-                new StringDeserializer(),
-                deserializer
-        );
-    }
-
-    @Bean
-    public ConcurrentKafkaListenerContainerFactory<String, OrderEvent>
-    kafkaListenerContainerFactory() {
-
-        ConcurrentKafkaListenerContainerFactory<String, OrderEvent> factory =
-                new ConcurrentKafkaListenerContainerFactory<>();
-
-        factory.setConsumerFactory(consumerFactory());
-
-        return factory;
+    DefaultErrorHandler errorHandler(KafkaTemplate<Object,Object> template) {
+        var recoverer = new DeadLetterPublishingRecoverer(template,
+            (record,ex) -> new TopicPartition("order-events.DLT",-1));
+        recoverer.setFailIfSendResultIsError(true);
+        var handler = new DefaultErrorHandler(recoverer, new FixedBackOff(1500L, 3L));
+        handler.addNotRetryableExceptions(IllegalArgumentException.class);
+        return handler;
     }
 }

@@ -30,6 +30,11 @@ public class ProductVariantController {
         return ResponseEntity.ok(new APIResponseDto<>("Variants retrieved", 200, service.listActive(productId)));
     }
 
+    @org.springframework.web.bind.annotation.PostMapping("/internal/variants/batch")
+    public List<ProductVariantDto> batch(@RequestBody List<Long> ids) {
+        return service.batch(ids);
+    }
+
     @GetMapping("/internal/variants/{variantId}")
     public ProductVariantDto validation(@PathVariable Long variantId) {
         return service.getVariant(variantId);

@@ -13,7 +13,7 @@ import static org.junit.jupiter.api.Assertions.*;
 class CartRepositoryTest {
     @Test void pessimisticLockSerializesConcurrentUpdates() throws Exception {
         var config=new Configuration().addAnnotatedClass(Cart.class).addAnnotatedClass(CartItem.class);
-        config.setProperty("hibernate.connection.url","jdbc:mysql://127.0.0.1:3306/cart_ci");
+        config.setProperty("hibernate.connection.url","jdbc:mysql://127.0.0.1:" + System.getenv().getOrDefault("MYSQL_TEST_PORT","3306") + "/cart_ci");
         config.setProperty("hibernate.connection.username","cart_ci");
         config.setProperty("hibernate.connection.password",System.getenv("CART_TEST_PASSWORD"));
         config.setProperty("hibernate.hbm2ddl.auto","create-drop");

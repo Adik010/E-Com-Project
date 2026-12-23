@@ -15,6 +15,7 @@ import java.util.Map;
 
 @Configuration
 public class KafkaProducerConfig {
+    @org.springframework.beans.factory.annotation.Value("${spring.kafka.bootstrap-servers}") String brokers;
 
     @Bean
     public ProducerFactory<String, OrderEvent> producerFactory() {
@@ -23,7 +24,7 @@ public class KafkaProducerConfig {
 
         config.put(
                 ProducerConfig.BOOTSTRAP_SERVERS_CONFIG,
-                "localhost:9092"
+                brokers
         );
 
         config.put(

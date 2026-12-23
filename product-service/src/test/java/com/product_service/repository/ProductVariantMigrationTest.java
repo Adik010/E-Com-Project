@@ -13,7 +13,7 @@ class ProductVariantMigrationTest {
     void migrationEnforcesConstraints() throws Exception {
         // Dedicated disposable CI database only. Never use product_db.
         try (Connection c = DriverManager.getConnection(
-                "jdbc:mysql://127.0.0.1:3306/variant_ci",
+                "jdbc:mysql://127.0.0.1:" + System.getenv().getOrDefault("MYSQL_TEST_PORT","3306") + "/variant_ci",
                 "variant_ci", System.getenv("VARIANT_TEST_PASSWORD"));
              Statement s = c.createStatement()) {
             s.execute("CREATE TABLE brand (id INT PRIMARY KEY) ENGINE=InnoDB");
@@ -23,6 +23,8 @@ class ProductVariantMigrationTest {
             for (String sql : migration.split(";")) {
                 if (!sql.isBlank()) s.execute(sql);
             }
+            String upgrade = Files.readString(Path.of("src/main/resources/db/migration/V2__checkout.sql"));
+            for (String statement : upgrade.split(";")) if (!statement.isBlank()) s.execute(statement);
             s.executeUpdate("INSERT INTO product_variant(sku,price,quantity,brand_id) VALUES ('VALID',1.25,0,201)");
             assertThrows(SQLException.class, () -> s.executeUpdate(
                     "INSERT INTO product_variant(sku,price,quantity,brand_id) VALUES ('VALID',2,1,201)"));
@@ -38,6 +40,11 @@ class ProductVariantMigrationTest {
                 assertTrue(rows.next());
                 assertEquals(1, rows.getInt(1));
             }
+            s.execute("DROP TABLE hold_line");
+            s.execute("DROP TABLE stock_hold");
+            s.execute("DROP TABLE price_history");
+            s.execute("DROP TABLE product_variant");
+            s.execute("DROP TABLE brand");
         }
     }
 }
