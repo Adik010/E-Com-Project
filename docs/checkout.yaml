@@ -87,14 +87,20 @@ paths:
       summary: Create or retrieve a Stripe Checkout session for an owned order
       parameters:
         - {name: orderId, in: path, required: true, schema: {type: integer, format: int64}}
+        - name: smsNotifications
+          in: query
+          description: Enable only after customer consent. Requires CHECKOUT_COLLECT_PHONE=true.
+          schema: {type: boolean, default: false}
       responses:
         '200':
           description: Stripe Checkout URL
           content:
             text/plain:
               schema: {type: string, format: uri}
+        '400': {description: Invalid order ID or SMS collection disabled}
         '403': {description: Customer does not own this order}
-        '409': {description: Order no longer payable}
+        '502': {description: Stripe session request failed}
+        '409': {description: Order no longer payable or session parameters differ}
   /payment/webhook:
     post:
       summary: Settle a verified Stripe session

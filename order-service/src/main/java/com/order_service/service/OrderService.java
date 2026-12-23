@@ -113,24 +113,37 @@ public class OrderService {
     public Order payment(Long id,String secret,String token,String action,String session) {
         if (key.isBlank() || !key.equals(secret)) throw new ResponseStatusException(FORBIDDEN);
         var order = orderRepository.findById(id).orElseThrow(()->new ResponseStatusException(NOT_FOUND));
+        String state = order.getOrderStatus();
         if ("start".equals(action)) {
-            if (token==null || !order.getUserId().equals(customers.me(token).id())) throw new ResponseStatusException(FORBIDDEN);
-            if ("PAYING".equals(order.getOrderStatus())) return order;
-            if (!"CREATED".equals(order.getOrderStatus())) throw new ResponseStatusException(CONFLICT);
+            if (token==null || !order.getUserId().equals(customers.me(token).id()))
+                throw new ResponseStatusException(FORBIDDEN);
+            if ("PAYING".equals(state)) return order;
+            if (!"CREATED".equals(state)) throw new ResponseStatusException(CONFLICT);
             order.setOrderStatus("PAYING");
-        } else {
-            if (session==null || session.isBlank() || (order.getSessionId()!=null && !session.equals(order.getSessionId())))
-                throw new ResponseStatusException(CONFLICT);
-            if (("paid".equals(action) || "bind".equals(action)) && "PAID".equals(order.getOrderStatus())) return order;
-            if ("expired".equals(action) && "CANCELLED".equals(order.getOrderStatus())) return order;
-            if (!"PAYING".equals(order.getOrderStatus())) throw new ResponseStatusException(CONFLICT);
-            order.setSessionId(session);
-            if ("expired".equals(action)) { cancel(order); return order; }
-            if ("paid".equals(action)) {
-                stock.change(key,id,"confirm",List.of());
-                order.setOrderStatus("PAID");
-            } else if (!"bind".equals(action)) throw new ResponseStatusException(BAD_REQUEST);
+            return orderRepository.saveAndFlush(order);
         }
+
+        if (session==null || session.isBlank() || session.length()>255)
+            throw new ResponseStatusException(CONFLICT);
+        if ("bind".equals(action) && "PAYING".equals(state) && order.getSessionId()==null) {
+            order.setSessionId(session);
+            return orderRepository.saveAndFlush(order);
+        }
+
+        // Only checkout may bind a session. Webhook retries must match the original binding.
+        if (!session.equals(order.getSessionId())) throw new ResponseStatusException(CONFLICT);
+        if ("verify".equals(action) && List.of("PAYING","PAID","CANCELLED").contains(state)) return order;
+        if ("bind".equals(action) && "PAYING".equals(state)) return order;
+        if ("paid".equals(action) && "PAID".equals(state)) return order;
+        if ("expired".equals(action) && "CANCELLED".equals(state)) return order;
+        if (!"PAYING".equals(state)) throw new ResponseStatusException(CONFLICT);
+        if ("expired".equals(action)) {
+            cancel(order);
+            return order;
+        }
+        if (!"paid".equals(action)) throw new ResponseStatusException(BAD_REQUEST);
+        stock.change(key,id,"confirm",List.of());
+        order.setOrderStatus("PAID");
         return orderRepository.saveAndFlush(order);
     }
 }

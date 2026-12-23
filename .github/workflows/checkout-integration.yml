@@ -1,0 +1,30 @@
+name: Isolated checkout integrations
+on:
+  push:
+    branches: ['feature/production-readiness']
+  pull_request:
+    branches: [main, 'feature/PROD-109-product-variants']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  checkout:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: maven
+          cache-dependency-path: '**/pom.xml'
+      - name: Install Redis
+        run: sudo apt-get update && sudo apt-get install -y redis-server
+      - name: Test checkout, Kafka payloads, local delivery and cache
+        run: python3 scripts/verify-checkout.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: checkout-test-reports
+          path: '*/target/surefire-reports/TEST-*.xml'

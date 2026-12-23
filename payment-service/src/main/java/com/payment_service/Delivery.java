@@ -9,11 +9,19 @@ import org.springframework.scheduling.annotation.*;
 class PaymentNotice {
     @Id Long orderId;
     String email;
+    @Column(length=16) String mobile;
     String status;
     boolean sent;
 }
 
 interface Notices extends org.springframework.data.jpa.repository.JpaRepository<PaymentNotice,Long> {
+    @org.springframework.data.jpa.repository.Modifying
+    @org.springframework.data.jpa.repository.Query(value="""
+            INSERT INTO payment_notice(order_id,email,mobile,status,sent) VALUES (?1,?2,?3,?4,false)
+            ON DUPLICATE KEY UPDATE order_id=order_id
+            """,nativeQuery=true)
+    void enqueueOnce(Long id,String email,String mobile,String status);
+
     java.util.List<PaymentNotice> findTop100BySentFalseOrderByOrderId();
 }
 
@@ -26,18 +34,13 @@ public class Delivery {
 
     @org.springframework.transaction.annotation.Transactional
     public void enqueue(OrderEvent event) {
-        if (notices.existsById(event.getOrderId())) return;
-        var notice=new PaymentNotice();
-        notice.orderId=event.getOrderId();
-        notice.email=event.getEmail();
-        notice.status=event.getStatus();
-        notices.save(notice);
+        notices.enqueueOnce(event.getOrderId(),event.getEmail(),event.getMobile(),event.getStatus());
     }
 
     @Scheduled(fixedDelay=5000)
     public void publish() {
         for (var notice : notices.findTop100BySentFalseOrderByOrderId()) {
-            producer.sendOrderEvent(new OrderEvent(notice.orderId,notice.email,null,notice.status));
+            producer.sendOrderEvent(new OrderEvent(notice.orderId,notice.email,notice.mobile,notice.status));
             notice.sent=true;
             notices.save(notice);
         }

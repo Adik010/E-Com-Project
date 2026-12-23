@@ -10,6 +10,13 @@ import java.io.IOException;
 @RestControllerAdvice
 public class RequestPolicy extends org.springframework.web.filter.OncePerRequestFilter {
     @Bean
+    org.springframework.boot.web.servlet.FilterRegistrationBean<RequestPolicy> requestPolicyRegistration() {
+        var registration = new org.springframework.boot.web.servlet.FilterRegistrationBean<>(this);
+        registration.setOrder(org.springframework.core.Ordered.HIGHEST_PRECEDENCE + 20);
+        return registration;
+    }
+
+    @Bean
     feign.Retryer readRetry() {
         return new feign.Retryer() {
             boolean attempted;
