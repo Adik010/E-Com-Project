@@ -86,7 +86,8 @@ def main():
     env["MAVEN_OPTS"] = "-Xmx256m -XX:ActiveProcessorCount=2 -XX:TieredStopAtLevel=1"
     with tempfile.TemporaryDirectory(prefix="checkout-") as directory:
         work = Path(directory)
-        with disposable_redis(str(Path(redis).resolve()), work) as port:
+        # On Debian, Redis selects server or RDB checker by the symlink name in argv[0].
+        with disposable_redis(os.path.abspath(redis), work) as port:
             env.update(REDIS_TEST_PORT=str(port), CHECKOUT_EVENT_DIR=directory)
             count = 0
             for module, suites in SUITES.items():
