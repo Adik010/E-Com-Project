@@ -39,6 +39,8 @@ public class ProductVariantService {
                 || tooLong(request.ram(), 50) || tooLong(request.storage(), 100)) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Variant field exceeds maximum length");
         }
+        ProductVariant variant = new ProductVariant();
+        applyAttributes(variant, request.manufacturerReference(), request.color());
         Brand brand = brands.findById(request.brandId()).orElseThrow(() ->
                 new ResponseStatusException(HttpStatus.NOT_FOUND, "Brand not found"));
         if (brand.getProducts() == null || !productId.equals(brand.getProducts().getId())) {
@@ -47,7 +49,6 @@ public class ProductVariantService {
         if (variants.existsBySku(sku)) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "SKU already exists");
         }
-        ProductVariant variant = new ProductVariant();
         variant.setBrand(brand);
         variant.setSku(sku);
         variant.setProcessor(request.processor());
@@ -73,6 +74,21 @@ public class ProductVariantService {
         return value != null && value.length() > limit;
     }
 
+    // Omitted or null fields leave PATCH data unchanged. An empty string clears a field.
+    public static void applyAttributes(ProductVariant variant, String manufacturerReference, String color) {
+        if (manufacturerReference != null)
+            variant.setManufacturerReference(attribute(manufacturerReference, "manufacturerReference", 100));
+        if (color != null)
+            variant.setColor(attribute(color, "color", 50));
+    }
+
+    private static String attribute(String input, String field, int limit) {
+        String value = input.strip();
+        if (value.length() > limit || value.chars().anyMatch(Character::isISOControl))
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid " + field);
+        return value.isEmpty() ? null : value;
+    }
+
     @Transactional(readOnly=true)
     public List<ProductVariantDto> batch(List<Long> ids) {
         if (ids.isEmpty() || ids.size()>200 || ids.stream().anyMatch(java.util.Objects::isNull))
@@ -83,6 +99,7 @@ public class ProductVariantService {
     private ProductVariantDto toDto(ProductVariant v) {
         return new ProductVariantDto(v.getId(), v.getBrand().getProducts().getId(),
                 v.getBrand().getId(), v.getSku(), v.getProcessor(), v.getRam(),
-                v.getStorage(), v.getPrice(), v.getQuantity(), v.isActive(), "DZD");
+                v.getStorage(), v.getPrice(), v.getQuantity(), v.isActive(), "DZD",
+                v.getManufacturerReference(), v.getColor());
     }
 }

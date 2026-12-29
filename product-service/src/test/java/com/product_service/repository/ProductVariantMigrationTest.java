@@ -26,6 +26,15 @@ class ProductVariantMigrationTest {
             String upgrade = Files.readString(Path.of("src/main/resources/db/migration/V2__checkout.sql"));
             for (String statement : upgrade.split(";")) if (!statement.isBlank()) s.execute(statement);
             s.executeUpdate("INSERT INTO product_variant(sku,price,quantity,brand_id) VALUES ('VALID',1.25,0,201)");
+            String attributes = Files.readString(Path.of(
+                    "src/main/resources/db/migration/V3__variant_manufacturer_reference_and_color.sql"));
+            s.execute(attributes);
+            try (ResultSet rows = s.executeQuery(
+                    "SELECT manufacturer_reference, color FROM product_variant WHERE sku = 'VALID'")) {
+                assertTrue(rows.next());
+                assertNull(rows.getString("manufacturer_reference"));
+                assertNull(rows.getString("color"));
+            }
             assertThrows(SQLException.class, () -> s.executeUpdate(
                     "INSERT INTO product_variant(sku,price,quantity,brand_id) VALUES ('VALID',2,1,201)"));
             assertThrows(SQLException.class, () -> s.executeUpdate(

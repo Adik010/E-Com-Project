@@ -44,4 +44,27 @@ class CatalogueAdminControllerTest {
         assertEquals(400,assertThrows(ResponseStatusException.class, () -> controller.inventory(1L,new CatalogueAdminController.InventoryRequest(-1,null,null))).getStatusCode().value());
         verify(variants,never()).saveAndFlush(any());
     }
+
+    @Test void patchTrimsPreservesAndClearsOptionalAttributesWithoutChangingSku() {
+        var v = new ProductVariant();
+        v.setSku("STORE-1");
+        v.setManufacturerReference("M-10");
+        when(variants.findById(1L)).thenReturn(Optional.of(v));
+        var result = controller.inventory(1L,
+                new CatalogueAdminController.InventoryRequest(null, null, null, null, "  Bleu  "));
+        assertEquals("M-10", result.getData().manufacturerReference());
+        assertEquals("Bleu", result.getData().color());
+        controller.inventory(1L, new CatalogueAdminController.InventoryRequest(null, null, null, " M-20 ", ""));
+        assertEquals("M-20", v.getManufacturerReference());
+        assertNull(v.getColor());
+        assertEquals("STORE-1", v.getSku());
+    }
+
+    @Test void rejectsInvalidReferenceDuringPatch() {
+        when(variants.findById(1L)).thenReturn(Optional.of(new ProductVariant()));
+        var request = new CatalogueAdminController.InventoryRequest(null, null, null, "X".repeat(101), null);
+        assertEquals(400, assertThrows(ResponseStatusException.class,
+                () -> controller.inventory(1L, request)).getStatusCode().value());
+        verify(variants, never()).saveAndFlush(any());
+    }
 }

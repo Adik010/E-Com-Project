@@ -20,7 +20,15 @@ public class CatalogueController {
     public CatalogueController(EntityManager em) { this.em = em; }
     public record Subcategory(Integer id, String name) {}
     public record Item(Long variantId, Integer productId, String product, String brand,
-                       String sku, BigDecimal price, Integer stock, String currency) {}
+                       String sku, BigDecimal price, Integer stock, String currency,
+                       String manufacturerReference, String color, String processor,
+                       String ram, String storage, Integer categoryId) {
+        public Item(Long variantId, Integer productId, String product, String brand,
+                    String sku, BigDecimal price, Integer stock, String currency) {
+            this(variantId, productId, product, brand, sku, price, stock, currency,
+                    null, null, null, null, null, null);
+        }
+    }
     public record Results(List<Item> items, int page, int size, boolean hasNext) {}
 
     @GetMapping("/list/categories/{id}/subcategories")
@@ -64,6 +72,7 @@ public class CatalogueController {
             filters.add(cb.or(cb.like(cb.lower(p.get("name")), term, '!'),
                     cb.like(cb.lower(b.get("name")), term, '!'),
                     cb.like(cb.lower(sub.get("name")), term, '!'),
+                    cb.like(cb.lower(v.get("manufacturerReference")), term, '!'),
                     cb.like(cb.lower(v.get("sku")), term, '!')));
         }
         if (categoryId != null) filters.add(cb.equal(sub.get("category").get("id"), categoryId));
@@ -72,7 +81,10 @@ public class CatalogueController {
         if (maxPrice != null) filters.add(cb.le(v.get("price"), maxPrice));
         if (inStock) filters.add(cb.gt(v.get("quantity"), 0));
         query.select(cb.construct(Item.class, v.get("id"), p.get("id"), p.get("name"),
-                b.get("name"), v.get("sku"), v.get("price"), v.get("quantity"), cb.literal("DZD"))).where(filters.toArray(Predicate[]::new)).orderBy(cb.asc(v.get("id")));
+                b.get("name"), v.get("sku"), v.get("price"), v.get("quantity"), cb.literal("DZD"),
+                v.get("manufacturerReference"), v.get("color"), v.get("processor"), v.get("ram"),
+                v.get("storage"), sub.get("category").get("id")))
+                .where(filters.toArray(Predicate[]::new)).orderBy(cb.asc(v.get("id")));
         var rows = em.createQuery(query).setFirstResult(page * size).setMaxResults(size + 1).getResultList();
         var items = rows.stream().limit(size).toList();
         return new APIResponseDto<>("Catalogue retrieved", 200, new Results(items, page, size, rows.size() > size));

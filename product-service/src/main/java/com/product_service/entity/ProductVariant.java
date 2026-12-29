@@ -22,6 +22,12 @@ public class ProductVariant {
     @Column(nullable = false, length = 100)
     private String sku;
 
+    @Column(name = "manufacturer_reference", length = 100)
+    private String manufacturerReference;
+
+    @Column(length = 50)
+    private String color;
+
     @Column(length = 100)
     private String processor;
 

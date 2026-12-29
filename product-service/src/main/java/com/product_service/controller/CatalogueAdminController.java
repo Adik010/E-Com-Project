@@ -3,6 +3,7 @@ package com.product_service.controller;
 import com.product_service.dto.APIResponseDto;
 import com.product_service.entity.*;
 import com.product_service.repository.*;
+import com.product_service.service.ProductVariantService;
 import org.springframework.http.HttpStatus;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
@@ -23,9 +24,19 @@ public class CatalogueAdminController {
     }
     public record ProductRequest(String name, Integer subCategoryId) {}
     public record BrandRequest(String name, BigDecimal price) {}
-    public record InventoryRequest(Integer quantity, BigDecimal price, Boolean active) {}
+    public record InventoryRequest(Integer quantity, BigDecimal price, Boolean active,
+                                   String manufacturerReference, String color) {
+        public InventoryRequest(Integer quantity, BigDecimal price, Boolean active) {
+            this(quantity, price, active, null, null);
+        }
+    }
     public record ProductResult(Integer id, String name, Integer subCategoryId) {}
-    public record InventoryResult(Long id, Integer quantity, BigDecimal price, boolean active) {}
+    public record InventoryResult(Long id, Integer quantity, BigDecimal price, boolean active,
+                                  String manufacturerReference, String color) {
+        public InventoryResult(Long id, Integer quantity, BigDecimal price, boolean active) {
+            this(id, quantity, price, active, null, null);
+        }
+    }
 
     @PostMapping("/products")
     @ResponseStatus(HttpStatus.CREATED)
@@ -62,8 +73,10 @@ public class CatalogueAdminController {
     @PatchMapping("/variants/{id}")
     @Transactional
     public APIResponseDto<InventoryResult> inventory(@PathVariable Long id, @RequestBody InventoryRequest r) {
-        if (r.quantity() == null && r.price() == null && r.active() == null) throw invalid();
+        if (r.quantity() == null && r.price() == null && r.active() == null
+                && r.manufacturerReference() == null && r.color() == null) throw invalid();
         var v = variants.findById(id).orElseThrow(() -> missing("Variant"));
+        ProductVariantService.applyAttributes(v, r.manufacturerReference(), r.color());
         if (r.quantity() != null) {
             if (r.quantity() < 0) throw invalid();
             v.setQuantity(r.quantity());
@@ -76,7 +89,8 @@ public class CatalogueAdminController {
         if (r.active() != null) v.setActive(r.active());
         variants.saveAndFlush(v);
         return new APIResponseDto<>("Inventory updated", 200,
-                new InventoryResult(v.getId(), v.getQuantity(), v.getPrice(), v.isActive()));
+                new InventoryResult(v.getId(), v.getQuantity(), v.getPrice(), v.isActive(),
+                        v.getManufacturerReference(), v.getColor()));
     }
 
     private String name(String value) {

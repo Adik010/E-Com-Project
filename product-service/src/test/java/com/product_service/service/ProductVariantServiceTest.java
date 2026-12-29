@@ -70,6 +70,17 @@ class ProductVariantServiceTest {
     }
 
     @Test
+    void rejectsOversizedOrMultilineAttributesBeforeLoadingBrand() {
+        assertStatus(400, () -> service.create(101, new CreateProductVariantRequest(
+                201, "SKU", null, null, null, BigDecimal.ONE, 1, "R".repeat(101), null)));
+        assertStatus(400, () -> service.create(101, new CreateProductVariantRequest(
+                201, "SKU", null, null, null, BigDecimal.ONE, 1, null, "C".repeat(51))));
+        assertStatus(400, () -> service.create(101, new CreateProductVariantRequest(
+                201, "SKU", null, null, null, BigDecimal.ONE, 1, "ABC\n123", null)));
+        verifyNoInteractions(brands, variants);
+    }
+
+    @Test
     void allowsZeroStock() {
         mockSave();
         assertEquals(0, service.create(101, request("SKU", "1.00", 0)).availableQuantity());
