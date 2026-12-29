@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 230" width="320" height="230" fill="none">
+  <title>Compact white laser printer</title>
+  <defs>
+    <radialGradient id="shadow"><stop stop-color="#263142" stop-opacity=".56"/><stop offset="1" stop-color="#263142" stop-opacity="0"/></radialGradient>
+    <linearGradient id="white" x2=".2" y2="1"><stop stop-color="#fff"/><stop offset=".22" stop-color="#f5f6f8"/><stop offset="1" stop-color="#bac4d1"/></linearGradient>
+    <linearGradient id="side" x2=".93" y2=".2"><stop stop-color="#919cac"/><stop offset=".1" stop-color="#a7b1be"/><stop offset="1" stop-color="#c8d0dc"/></linearGradient>
+    <linearGradient id="tray" x2="0" y2="1"><stop stop-color="#080e13"/><stop offset=".5" stop-color="#222932"/><stop offset="1" stop-color="#586572"/></linearGradient>
+    <pattern id="air" width="4" height="4.3" patternUnits="userSpaceOnUse" patternTransform="skewY(-26)">
+      <rect width="5" height="1.8" fill="#576270"/><rect y="1.8" width="5" height=".6" fill="#dee6ec"/>
+    </pattern>
+  </defs>
+  <ellipse cx="159" cy="192" rx="144" ry="14" fill="url(#shadow)"/>
+  <path d="M45 187h185v6H45Z" fill="#353b44"/>
+  <path d="M227 84l53-25v106q0 6-5 8l-46 19Z" fill="url(#side)" stroke="#8b96a5"/>
+  <path d="M39 83h191v108H47q-8 0-8-8Z" fill="url(#white)" stroke="#98a2ac"/>
+  <path d="M40 83h190v53H40Z" fill="url(#tray)"/>
+  <path d="M230 82l50-24v54l-50 24Z" fill="#232a33"/>
+  <path d="m241 88 30-15v31l-30 14Z" fill="url(#air)"/>
+  <path d="M53 86h163v34H53Z" fill="#090d12"/><path d="M55 96h159" stroke="#2b323a" stroke-width="4"/>
+  <path d="M53 107h163l-20 20H69Z" fill="url(#tray)"/><path d="M67 104h136l-15 22H49Z" fill="#aeb4bc"/>
+  <path d="M67 102h136l-16 17q-62 5-139-1Z" fill="#f4f6fa"/>
+  <path d="M35 61h194v28H41q-6 0-6-6Z" fill="url(#white)" stroke="#9ba8b6"/>
+  <path d="M229 61l54-24v24q0 4-4 6l-50 22Z" fill="url(#side)" stroke="#98a2b0"/>
+  <path d="m35 61 47-24q3-2 9-2h185q7 0 7 3l-54 24H35Z" fill="#f8fafc" stroke="#afbbc8"/>
+  <path d="m44 59 43-21h188l-46 21Z" fill="#e6ebf2"/>
+  <path d="m52 55 36-17h178l-36 17Z" fill="#f8fafc"/>
+  <path d="M40 62h187v23H40Z" fill="#e7eef5"/>
+  <rect x="46" y="65" width="68" height="17" rx="3" fill="#26303b"/>
+  <rect x="51" y="68" width="26" height="11" rx="1" fill="#599eb7"/>
+  <path d="M51 68h26v2H51Z" fill="#347288"/>
+  <circle cx="86" cy="73.5" r="4" stroke="#9ea8b4" stroke-width="1.5"/>
+  <circle cx="97" cy="73.5" r="2.8" fill="#bbc7d0"/><circle cx="106" cy="73.5" r="2.8" fill="#36c2aa"/>
+  <path d="M39 136h191l50-24M39 148h191l50-23" stroke="#84909d"/>
+  <path d="M50 152h168v31H50Z" fill="url(#white)" stroke="#a0aab6"/>
+  <path d="M108 152h49l-3 6h-43Z" fill="#727e8b"/>
+  <path d="m238 152 35-16v24l-35 16Z" fill="url(#air)"/>
+  <path d="M40 189h188V89" stroke="#f5f9ff"/>
+</svg>

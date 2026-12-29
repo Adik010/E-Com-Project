@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 230" width="320" height="230" fill="none">
+  <title>Open silver laptop with a blue and violet display</title>
+  <defs>
+    <radialGradient id="shadow"><stop stop-color="#081526" stop-opacity=".68"/><stop offset="1" stop-color="#081526" stop-opacity="0"/></radialGradient>
+    <linearGradient id="aluminum"><stop stop-color="#83909d"/><stop offset=".04" stop-color="#f1f3f6"/><stop offset=".24" stop-color="#b2b9c4"/><stop offset=".85" stop-color="#e4e8ef"/><stop offset=".97" stop-color="#f7f8fa"/><stop offset="1" stop-color="#838e97"/></linearGradient>
+    <linearGradient id="deck" x2=".12" y2="1"><stop stop-color="#737f92"/><stop offset=".3" stop-color="#b2bdc9"/><stop offset="1" stop-color="#eff2f4"/></linearGradient>
+    <linearGradient id="blue" x2=".42" y2=".9"><stop stop-color="#071136"/><stop offset=".48" stop-color="#273fb5"/><stop offset="1" stop-color="#8186ff"/></linearGradient>
+    <linearGradient id="flare" x1=".1" y1=".2" x2=".79" y2=".9"><stop stop-color="#f4cafa"/><stop offset=".19" stop-color="#a998ff"/><stop offset=".49" stop-color="#5732e6"/><stop offset=".84" stop-color="#14067b"/><stop offset="1" stop-color="#080740"/></linearGradient>
+    <linearGradient id="silk" x1=".12" y1="1" x2=".85" y2=".31"><stop stop-color="#101168"/><stop offset=".33" stop-color="#2374fb"/><stop offset=".58" stop-color="#6de6ff"/><stop offset=".84" stop-color="#e9d9ff"/><stop offset="1" stop-color="#a214ee"/></linearGradient>
+    <clipPath id="screen"><rect x="51" y="36" width="218" height="125" rx="3"/></clipPath>
+    <pattern id="keys" width="13.4" height="4.45" patternUnits="userSpaceOnUse" x="1.5" y=".7" patternTransform="skewX(-6)">
+      <rect width="12.3" height="3.8" rx=".72" fill="#1b2026"/><path d="M1 3h10.2" stroke="#505766" stroke-width=".48"/>
+    </pattern>
+  </defs>
+  <ellipse cx="160" cy="201" rx="151" ry="10.4" fill="url(#shadow)"/>
+  <rect x="44.7" y="29.6" width="230.6" height="143" rx="8" fill="#14161b" stroke="url(#aluminum)" stroke-width="2"/>
+  <rect x="46" y="31" width="228" height="140.5" rx="6.5" stroke="#070a0e"/>
+  <g clip-path="url(#screen)">
+    <path d="M51 36h218v125H51z" fill="url(#blue)"/>
+    <path d="M16 128C74 190 126 16 211 67Q250 89 283 5L25 23Z" fill="url(#flare)"/>
+    <path d="M26 65c20 83 65 69 108 10C205-22 230 78 278 7l9 56C186 113 189 8 113 117Q54 204 22 122Z" fill="url(#silk)"/>
+    <path d="M26 165C130 166 114 28 213 67s75-35 92-35l-27 137Z" fill="url(#flare)"/>
+    <path d="M51 179c104 7 82-102 146-93s69-4 91-37l-1 121Z" fill="url(#silk)"/>
+    <path d="M131 170c54-28 18-85 74-72q59 15 75-16v91Z" fill="url(#blue)"/>
+    <path d="M153 178c47-23 55-79 120-55v60Z" fill="url(#flare)"/>
+    <path d="M36 164C129 158 113 24 213 66M69 176C162 169 139 86 196 86" stroke="white" opacity=".58"/>
+    <path d="M51 36h141L51 129Z" fill="white" opacity=".05"/>
+  </g>
+  <circle cx="160" cy="33.1" r="1.48" fill="#364665"/><circle cx="160" cy="33" r=".94" fill="#090e16"/>
+  <path d="M45 169H275l27 27-2 3q-4 4-10 4H30q-8 0-12-5v-2Z" fill="url(#aluminum)" stroke="#7c8490" stroke-width=".69"/>
+  <path d="M45 169h230l26.6 27H18.4Z" fill="url(#deck)" stroke="#e8eff4" stroke-width=".58"/>
+  <path d="M57 169h206l4 2H53Z" fill="#171a1f"/>
+  <path d="M57 172h206l11 13H46Z" fill="url(#keys)"/>
+  <path d="M124 181h72v3.4h-72z" fill="#1d2129"/>
+  <path d="M122 186h76l4 8h-84Z" stroke="#9aa6b1" stroke-width=".74" fill="#d1d9df"/>
+  <path d="M18 196.4h284" stroke="#fafafd"/>
+  <path d="M134 197h52l-3 3h-46Z" fill="#727985"/>
+  <path d="M31 202h258" stroke="#636a76" opacity=".54"/>
+</svg>

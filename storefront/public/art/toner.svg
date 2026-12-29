@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 230" width="320" height="230" fill="none">
+  <title>Black toner cartridge with a blue-green imaging drum</title>
+  <defs>
+    <radialGradient id="shadow"><stop stop-color="#162039" stop-opacity=".58"/><stop offset="1" stop-color="#162039" stop-opacity="0"/></radialGradient>
+    <linearGradient id="body" x2="0" y2="1"><stop stop-color="#3e4652"/><stop offset=".1" stop-color="#606872"/><stop offset=".24" stop-color="#343a45"/><stop offset=".66" stop-color="#1f2228"/><stop offset="1" stop-color="#0d1014"/></linearGradient>
+    <linearGradient id="front" x2=".3" y2="1"><stop stop-color="#171a20"/><stop offset=".6" stop-color="#424954"/><stop offset=".91" stop-color="#272c33"/><stop offset="1" stop-color="#0c1117"/></linearGradient>
+    <linearGradient id="roller" x2="0" y2="1"><stop stop-color="#063b46"/><stop offset=".22" stop-color="#168185"/><stop offset=".35" stop-color="#65cdcb"/><stop offset=".63" stop-color="#0a737d"/><stop offset="1" stop-color="#042432"/></linearGradient>
+    <pattern id="ribs" patternUnits="userSpaceOnUse" width="9" height="28"><path d="M2 0v28" stroke="#10161c" stroke-width="4"/><path d="M1 0v28" stroke="#717883" stroke-width="1.6"/></pattern>
+    <g id="wheel"><circle r="12" fill="#313844" stroke="#080b10" stroke-width="3"/><circle r="7.6" stroke="#12161b" stroke-width="3"/><circle r="3.4" fill="#9fa8b0"/><circle r="1.9" fill="#101216"/></g>
+  </defs>
+  <ellipse cx="155" cy="177" rx="132" ry="21" fill="url(#shadow)"/>
+  <g transform="translate(7 11) rotate(-7 160 115) scale(.94 1)">
+    <path d="m55 66 20-18h198l18 19v83l-40 23H55Z" fill="#151920"/>
+    <path d="M55 66 79 48h195l12 15-28 22H53Z" fill="#363e46"/>
+    <rect x="46" y="63" width="218" height="86" rx="19" fill="url(#body)" stroke="#15191f" stroke-width="2"/>
+    <path d="M54 70h200M54 78h197M66 91h189" stroke="#79818b" stroke-width="1.2"/>
+    <path d="M55 88h204v29H55Z" fill="url(#ribs)"/>
+    <path d="M104 94V55l8-11h80l10 9v41h-17V61h-65v33Z" fill="url(#body)" stroke="#0e1117" stroke-width="2"/>
+    <path d="M105 54h94m-90-4h85" stroke="#6a747b" stroke-width="2"/>
+    <path d="M106 86h93l7 23H99Z" fill="#1c232a"/>
+    <path d="M104 88h95v4h-95Z" fill="#4f5963"/>
+    <path d="M37 110h231v22H37Z" fill="url(#front)" stroke="#0a0e12"/>
+    <rect x="59" y="130" width="198" height="21" fill="url(#roller)" stroke="#0d1c23" stroke-width="2"/>
+    <path d="M46 150h218v21H46Z" fill="url(#body)"/>
+    <path d="M68 155h171m-171 6h171M54 115h201" stroke="#565e69"/>
+    <path d="M43 71h20v94H41l-6-12-7-1v-38h6V85Z" fill="url(#front)" stroke="#0f1418" stroke-width="2"/>
+    <path d="M44 72h14v29H44zM32 129h28v9H32Z" fill="#11161b"/>
+    <use href="#wheel" x="45" y="115"/>
+    <path d="M247 74h15l16-11 17 9v67l-12 5-9 18-22 11h-6Z" fill="#161c22" stroke="#080b0e" stroke-width="2"/>
+    <path d="M247 74h16v85l-16 11Z" fill="url(#body)"/>
+    <path d="M266 81l16-8v20l-16 8Zm1 50h16v10l-16 13Z" fill="#39414b"/>
+    <use href="#wheel" x="279" y="113"/><use href="#wheel" x="258" y="141"/>
+    <path d="M264 75 284 61h11v11l-28 13Z" fill="#e77c27"/>
+    <path d="M34 144h19v8H34Z" fill="#df8a31"/>
+  </g>
+</svg>

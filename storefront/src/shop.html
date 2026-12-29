@@ -1,0 +1,165 @@
+<div class="top"><div class="wrap spread">
+  <span><ws-icon name="truck"/> Livraison à domicile ou retrait en agence</span>
+  <span>Algérie · DZD <b>Démo locale</b></span>
+</div></div>
+<header class="wrap">
+  <button class="logo" (click)="reset()"><img src="mark.svg" alt="">Wissal Store</button>
+  <label class="search"><ws-icon name="search"/><input type="search" aria-label="Rechercher"
+    placeholder="Produit, marque ou référence…" [ngModel]="search()" (ngModelChange)="search.set($event)"></label>
+  <nav>
+    <button aria-label="Favoris" title="Favoris" [class.liked]="onlySaved()" [attr.aria-pressed]="onlySaved()" (click)="onlySaved.set(!onlySaved())"><ws-icon name="heart"/></button>
+    <button (click)="open('account')" aria-label="Compte"><ws-icon name="user"/><span>{{signedIn() ? 'Mon compte' : 'Connexion'}}</span></button>
+    <button class="cartBtn" (click)="open('cart')" aria-label="Panier"><ws-icon name="bag"/><span>Panier</span><b>{{count()}}</b></button>
+  </nav>
+</header>
+<main class="wrap">
+  @if (featured(); as v) {
+    @if (!search() && !category() && !onlySaved()) {
+      <section class="hero">
+        <div><small>LA SÉLECTION WISSAL</small><h1>Dell Latitude 7400</h1>
+          <p>Core i5 ou i7, à vous de choisir.</p>
+          <button class="lime" (click)="open('details',v)">Voir les configurations <ws-icon name="arrow"/></button>
+        </div>
+        <img [src]="image(v)" alt="Ordinateur portable Dell">
+      </section>
+    }
+  }
+  <div class="heading spread">
+    <h2>{{onlySaved() ? 'Mes favoris' : 'Catalogue'}} <small>{{visible().length}} produit{{visible().length === 1 ? '' : 's'}}</small></h2>
+    <div class="sort">
+      <label><input type="checkbox" [ngModel]="onlyStock()" (ngModelChange)="onlyStock.set($event)"> En stock</label>
+      <select aria-label="Trier" [ngModel]="sort()" (ngModelChange)="sort.set($event)">
+        <option value="default">Sélection</option>
+        <option value="asc">Prix ↑</option><option value="desc">Prix ↓</option>
+      </select>
+    </div>
+  </div>
+  <div class="categories">
+    <button [class.chosen]="!category()" (click)="category.set(0)">Tout</button>
+    @for (c of categories(); track c.id) {
+      <button [class.chosen]="category() === c.id" (click)="category.set(c.id)">{{c.name}}</button>
+    }
+  </div>
+  @if (loading()) {<p class="empty">Chargement du catalogue…</p>}
+  @if (error() && !drawer.open) {<p role="alert">{{error()}}</p>}
+  <section class="grid" aria-label="Produits">
+    @for (v of visible(); track v.productId) {
+      <article>
+        <button class="picture" (click)="open('details',v)" [attr.aria-label]="v.brand + ' ' + v.product">
+          <img [src]="image(v)" alt="">
+        </button>
+        <button class="heart" [class.liked]="saved().includes(v.productId)" [attr.aria-pressed]="saved().includes(v.productId)"
+          [attr.aria-label]="'Favori · ' + v.product" (click)="toggle(v.productId)"><ws-icon name="heart"/></button>
+        <div class="body">
+          <div class="spread"><small>{{v.brand}}</small><span class="stock" [class.sold]="!v.stock">{{v.stock ? 'En stock' : 'Épuisé'}}</span></div>
+          <button class="productName" (click)="open('details', v)">{{v.product}}</button>
+          <p>{{v.processor ? [v.processor,v.ram,v.storage].join(' · ') : v.manufacturerReference + ' · ' + v.color}}</p>
+          <div class="spread price"><strong>{{money(v.price)}}</strong>
+            <button class="plus" (click)="add(v)" [attr.aria-label]="'Ajouter ' + v.product" [disabled]="!v.stock || busy()"><ws-icon name="plus"/></button>
+          </div>
+        </div>
+      </article>
+    } @empty {
+      @if (!loading() && !error()) {<div class="empty"><p>Aucun produit dans cette sélection.</p><button (click)="reset()">Voir tout le catalogue</button></div>}
+    }
+  </section>
+  <footer class="spread"><strong>Wissal Store</strong><span>Projet indépendant · Données fictives · Aucun achat réel</span></footer>
+</main>
+
+<dialog #drawer aria-labelledby="panel-title" (cancel)="busy() ? $event.preventDefault() : close()">
+  <div class="spread title">
+    <h2 id="panel-title">{{ {details:'Fiche produit', cart:'Mon panier', account:'Mon compte', checkout:'Livraison et paiement', order:'Ma commande'}[panel()] }}</h2>
+    <button class="close" [disabled]="busy()" aria-label="Fermer" (click)="close()"><ws-icon name="close"/></button>
+  </div>
+  @switch (panel()) {
+    @case ('details') {
+      @if (selected(); as v) {
+        <img class="detail" [src]="image(v)" alt="">
+        <small>{{v.brand}}</small><h2>{{v.product}}</h2>
+        <p>Réf. fabricant {{v.manufacturerReference}} · SKU {{v.sku}}</p>
+        <h3>Configuration</h3>
+        @for (choice of options(v); track choice.variantId) {
+          <button class="option" [class.active]="choice.variantId === v.variantId" (click)="selected.set(choice)">
+            {{spec(choice)}}<b>{{money(choice.price)}} · {{choice.stock ? 'En stock' : 'Épuisé'}}</b>
+          </button>
+        }
+        <button class="primary" [disabled]="!v.stock || busy()" (click)="add(v)"><ws-icon name="bag"/> Ajouter au panier</button>
+      }
+    }
+    @case ('cart') {
+      @if (cart(); as bag) {
+        @for (line of bag.items; track line.id) {
+          @if (variant(line); as v) {
+            <div class="line"><img [src]="image(v)" alt=""><div>
+              <b>{{v.brand}} {{v.product}}</b><p>{{v.manufacturerReference}} · {{money(line.price)}} / unité</p>
+              <div class="stepper">
+                <button [disabled]="busy() || line.quantity === 1" aria-label="Diminuer" (click)="edit(line, line.quantity-1)"><ws-icon name="minus"/></button>
+                {{line.quantity}}
+                <button [disabled]="busy() || line.quantity >= v.stock" aria-label="Augmenter" (click)="edit(line, line.quantity+1)"><ws-icon name="plus"/></button>
+                <button class="remove" [disabled]="busy()" (click)="edit(line,0)">Retirer</button>
+              </div>
+              <button class="refresh" [disabled]="busy()" (click)="edit(line,line.quantity)">Actualiser le prix</button>
+            </div></div>
+          }
+        }
+        @if (bag.items.length) {
+          <div class="total spread"><strong>Sous-total</strong><strong>{{money(bag.subtotal)}}</strong></div>
+          <p>Frais de livraison calculés à l’étape suivante.</p>
+          <button class="primary" (click)="checkout()" [disabled]="busy()">Commander <ws-icon name="arrow"/></button>
+        }
+      }
+      @if (!count() && !busy()) {<p>Votre panier est vide.</p>}
+      <button class="secondary" (click)="close()" [disabled]="busy()">Continuer mes achats</button>
+    }
+    @case ('account') {
+      @if (!signedIn()) {
+        <p class="info">Compte de test <b>client</b> · Mot de passe <b>demo-local-only</b>. Cette session est temporaire.</p>
+        <form (ngSubmit)="login()">
+          <label>Identifiant<input name="username" [(ngModel)]="username" required autocomplete="username"></label>
+          <label>Mot de passe<input type="password" name="password" [(ngModel)]="password" required autocomplete="current-password"></label>
+          <button class="primary" [disabled]="busy() || !username || !password">Se connecter</button>
+        </form>
+      } @else {
+        <p>Connecté en tant que {{username}}.</p>
+        @if (order(); as o) {<button class="primary" (click)="status()">Suivre la commande nº {{o.orderId}}</button>}
+        <button class="secondary" (click)="logout()">Se déconnecter</button>
+      }
+    }
+    @case ('checkout') {
+      <p class="info">Simulation uniquement. Utilisez les coordonnées fictives proposées.</p>
+      <form #delivery="ngForm" (ngSubmit)="place()">
+        <label>Wilaya<select name="wilaya" [(ngModel)]="destination.wilaya" [disabled]="busy()" (change)="requote()">
+          <option value="Setif">Sétif</option><option value="Alger">Alger</option></select></label>
+        <label>Réception<select name="mode" [(ngModel)]="destination.mode" [disabled]="busy()" (change)="requote()">
+          <option value="HOME">Livraison à domicile</option><option value="PICKUP">Retrait en agence</option></select></label>
+        <label>{{destination.mode === 'HOME' ? 'Adresse' : 'Agence de retrait'}}<input [(ngModel)]="address" name="address" required minlength="3" maxlength="200"></label>
+        <label>Téléphone<input [(ngModel)]="phone" name="phone" type="tel" required pattern="(0|[+]213)[567][0-9]{8}"></label>
+        @if (quote(); as q) {
+          <p class="spread">Articles <b>{{money(q.subtotal)}}</b></p>
+          <p class="spread">Livraison <b>{{money(q.deliveryFee)}}</b></p>
+          <div class="total spread"><strong>À régler en espèces</strong><strong>{{money(q.totalAmount)}}</strong></div>
+          <p>Paiement à la réception · Tarif de démonstration</p>
+          <button class="primary" [disabled]="busy() || !delivery.valid || address.trim().length < 3">Valider la commande</button>
+        } @else if (!busy()) {
+          <button type="button" class="primary" (click)="requote()">Recalculer</button>
+        }
+        <button type="button" class="secondary" [disabled]="busy()" (click)="open('cart')">Retour au panier</button>
+      </form>
+    }
+    @case ('order') {
+      @if (order(); as o) {
+        <p class="info">Commande nº {{o.orderId}} · {{statusText[o.status] || o.status}}</p>
+        <h3>{{o.mode === 'HOME' ? 'Livraison à domicile' : 'Retrait en agence'}} · {{o.wilaya}}</h3>
+        <p class="spread">Dont livraison <b>{{money(o.deliveryFee)}}</b></p>
+        <div class="total spread"><b>Total</b><strong>{{money(o.totalAmount)}}</strong></div>
+        <p>Simulation sans appel ni encaissement réel. Retrouvez la dernière commande dans votre compte pendant cette session.</p>
+        <button class="primary" [disabled]="busy()" (click)="status()">Actualiser le statut</button>
+        @if (o.status === 'PENDING_CONFIRMATION') {
+          <button class="secondary" [disabled]="busy()" (click)="status(true)">Annuler la commande</button>
+        }
+      }
+    }
+  }
+  @if (busy()) {<p role="status">Traitement en cours…</p>}
+  @if (error()) {<p role="alert">{{error()}}</p>}
+</dialog>

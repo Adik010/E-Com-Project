@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 230" width="320" height="230" fill="none">
+  <title>Teal smartphone shown from the front and back</title>
+  <defs>
+    <radialGradient id="shadow"><stop stop-color="#13232c" stop-opacity=".4"/><stop offset="1" stop-color="#13232c" stop-opacity="0"/></radialGradient>
+    <linearGradient id="steel" x1="0" y1="0" x2="1" y2=".25">
+      <stop stop-color="#123434"/><stop offset=".04" stop-color="#a7dbd7"/><stop offset=".3" stop-color="#306262"/><stop offset=".8" stop-color="#2c5c60"/><stop offset=".94" stop-color="#c4e9e2"/><stop offset="1" stop-color="#204041"/>
+    </linearGradient>
+    <linearGradient id="back" x2=".7" y2="1"><stop stop-color="#aad7d4"/><stop offset=".33" stop-color="#5ca4a1"/><stop offset=".74" stop-color="#357e7b"/><stop offset="1" stop-color="#174b50"/></linearGradient>
+    <linearGradient id="lens" x2=".4" y2="1">
+      <stop stop-color="#fefef0"/><stop offset=".3" stop-color="#55878a"/><stop offset=".6" stop-color="#162d2f"/><stop offset="1" stop-color="#cae3db"/>
+    </linearGradient>
+    <radialGradient id="glass" cx=".59" cy=".62" r=".65">
+      <stop stop-color="#1c476a"/><stop offset=".32" stop-color="#080d1c"/><stop offset=".58" stop-color="#112537"/><stop offset=".8" stop-color="#03090c"/><stop offset="1" stop-color="#1d363a"/>
+    </radialGradient>
+    <g id="camera">
+      <circle cy="1" r="13" fill="#142728" opacity=".54"/>
+      <circle r="12.6" fill="url(#lens)"/>
+      <circle r="11.3" fill="#070e11"/>
+      <circle r="9.3" stroke="#485657" stroke-width=".55" fill="url(#glass)"/>
+      <circle r="5.1" stroke="#050816" stroke-width="1.3"/>
+      <circle cy="-2" cx="2" r="1.7" fill="#7dbce6" opacity=".54"/>
+      <path d="M-8 1a8 8 0 0 1 5-8" stroke="#a6c3d3" opacity=".48" stroke-linecap="round"/>
+    </g>
+    <linearGradient id="screen" x2=".85" y2="1"><stop stop-color="#0f6666"/><stop offset=".36" stop-color="#59c7bd"/><stop offset=".56" stop-color="#faf0d2"/><stop offset=".74" stop-color="#f99779"/><stop offset="1" stop-color="#903a4f"/></linearGradient>
+    <linearGradient id="wave" x1=".2" y1=".9" x2=".64" y2=".1"><stop stop-color="#041e2b"/><stop offset=".54" stop-color="#066561"/><stop offset=".86" stop-color="#65e0c7"/><stop offset="1" stop-color="#d6ffe3"/></linearGradient>
+    <linearGradient id="peach" x1=".07" y1=".87" x2=".91" y2=".15"><stop stop-color="#944357"/><stop offset=".22" stop-color="#fe937c"/><stop offset=".66" stop-color="#ffdfb0"/><stop offset="1" stop-color="#ffe9c1"/></linearGradient>
+    <clipPath id="display"><rect x="149" y="20" width="91" height="184" rx="13.6"/></clipPath>
+  </defs>
+  <ellipse cx="160" cy="209" rx="114" ry="9.5" fill="url(#shadow)"/>
+  <ellipse cx="196" cy="208" rx="60" ry="3.8" fill="url(#shadow)"/>
+  <ellipse cx="121" cy="208" rx="60" ry="3.8" fill="url(#shadow)"/>
+  <rect x="72" y="16" width="99" height="192" rx="17" fill="url(#steel)" stroke="#143d3d" stroke-width=".85"/>
+  <rect x="74" y="17.6" width="95" height="188.5" rx="15.3" fill="url(#back)" stroke="#b4e2db" stroke-width=".65"/>
+  <path d="M72.8 50v116" stroke="#b2e3dd" stroke-width=".7"/>
+  <rect x="70.4" y="68" width="2.2" height="24" rx="1" fill="#317a79"/>
+  <rect x="78.5" y="22.5" width="54" height="62" rx="14.5" fill="#163f40" opacity=".4"/>
+  <rect x="78" y="21.5" width="54" height="61" rx="14.5" fill="url(#steel)" stroke="#396967" stroke-width=".65"/>
+  <rect x="79" y="22.5" width="52" height="59" rx="13.5" fill="url(#back)" stroke="#bbe2dc" stroke-width=".5"/>
+  <use href="#camera" x="94" y="38"/><use href="#camera" x="94" y="66"/>
+  <use href="#camera" transform="translate(119 52) scale(.82)"/>
+  <circle cx="118.5" cy="33" r="5.3" fill="#436965"/><circle cx="118.5" cy="33" r="4.6" fill="#e3f2e1"/><circle cx="118.5" cy="33" r="3.4" fill="#fff9d8"/>
+  <circle cx="119" cy="70.6" r="3.6" fill="#283c3d"/><circle cx="119" cy="70.6" r="2.9" fill="#0e1e22"/>
+  <path d="M140 39q0-18 17-20h9v187h-26Z" fill="#021a1a" opacity=".15"/>
+  <rect x="142.8" y="51" width="3" height="13" rx="1.5" fill="#254a47"/>
+  <rect x="142.8" y="68" width="3" height="23" rx="1.5" fill="#254a47"/>
+  <rect x="243" y="69" width="2.4" height="27" rx="1.2" fill="#254a47"/>
+  <rect x="144.5" y="15.5" width="100" height="193" rx="17.5" fill="url(#steel)" stroke="#153839"/>
+  <rect x="146" y="17" width="97" height="190" rx="16" fill="#080f11" stroke="#90b1ac" stroke-width=".65"/>
+  <g clip-path="url(#display)">
+    <path fill="url(#screen)" d="M149 20h91v184h-91z"/>
+    <path d="M134 107C156 37 197 81 250 9v-4H134Z" fill="url(#wave)"/>
+    <path d="M131 169C146 88 206 136 254 47v158H131Z" fill="url(#peach)"/>
+    <path d="M129 194C187 116 184 199 248 85v127H129Z" fill="url(#wave)"/>
+    <path d="M146 182q29-35 72-54c-32 31-15 52-78 80Z" fill="url(#peach)"/>
+    <path d="M131 231c79-38 59-90 125-105v106Z" fill="url(#wave)"/>
+    <path d="M142 148c31-51 70-26 107-90M134 229c77-39 57-86 122-103" stroke="#fff" stroke-width="1" opacity=".44"/>
+    <path d="M149 20h68l-68 131Z" fill="#fff" opacity=".055"/>
+  </g>
+  <rect x="184" y="17.7" width="21" height="1.5" rx=".75" fill="#4e5758"/>
+  <circle cx="194.5" cy="27.4" r="3.6" fill="#060a0d"/><circle cx="194.5" cy="27.4" r="1.9" fill="url(#glass)"/>
+  <rect x="179" y="199.9" width="31" height="1.5" rx=".75" fill="white" opacity=".86"/>
+</svg>

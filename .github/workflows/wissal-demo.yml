@@ -1,0 +1,35 @@
+name: Wissal Store local checkout
+on:
+  pull_request:
+    paths:
+      - 'storefront/**'
+      - 'scripts/demo*'
+      - 'scripts/demo/**'
+      - 'scripts/check-demo.py'
+      - 'product-service/**'
+      - 'order-service/**'
+      - 'cart-service/**'
+      - 'auth/**'
+      - 'api-gateway/**'
+      - '.github/workflows/wissal-demo.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  gateway-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: maven
+          cache-dependency-path: '**/pom.xml'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: storefront/package-lock.json
+      - run: python3 scripts/demo.py --check
