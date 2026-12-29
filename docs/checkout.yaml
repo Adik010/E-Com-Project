@@ -1,7 +1,15 @@
 openapi: 3.0.3
 info:
   title: Checkout and inventory
-  version: 2.0.0
+  version: 2.1.0
+  description: |
+    Local adaptation of the ordering journey described in Wissal Univers sales terms sections 1–4
+    (https://www.wiunivers.com/generalconditions). The demo supports two wilayas. Only Alger
+    home delivery has a fee of 600 DZD, an illustrative choice. Sétif home delivery and both
+    pickup options are free. Pickup addresses are labels, with no carrier integration.
+    Apply Order V3 after V2 on upgraded databases. Existing orders are marked CARD.
+    Use synthetic contact details for local development. No live payment, call, dispatch or
+    notification is triggered by the cash endpoints. Their states are a project design.
 servers:
   - url: http://localhost:8080/api/v1
 security:
@@ -61,15 +69,121 @@ paths:
       responses:
         '200': {description: Cleared}
         '409': {description: The cart has changed}
+  /order/quote:
+    post:
+      summary: Preview the signed-in customer's cart total before confirming cash checkout
+      description: Retrieves the validated cart without reserving stock. No address or phone is needed yet.
+      parameters:
+        - $ref: '#/components/parameters/cartId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Destination'
+            example: {mode: HOME, wilaya: Alger}
+      responses:
+        '200':
+          description: Reuse cartVersion and totalAmount when placing the order.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DeliveryQuote'
+        '400': {description: Invalid cart ID or unsupported destination}
+        '403': {description: A customer account is required}
+        '404': {description: Cart unavailable to this customer}
+        '409': {description: Invalid cart, price or stock}
+  /order/cash:
+    post:
+      summary: Reserve inventory for payment on receipt
+      description: |
+        The server checks the cart again, recalculates the fee and persists a snapshot of the
+        order and its contact details. A matching retry returns the same order without clearing
+        or reserving twice. Use a new key after cancellation. Pending confirmation expires
+        after 24 hours under the local demo policy, checked by a periodic worker.
+      parameters:
+        - $ref: '#/components/parameters/cartId'
+        - $ref: '#/components/parameters/idempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: '#/components/schemas/Destination'
+                - type: object
+                  required: [address, phone, cartVersion, totalAmount]
+                  properties:
+                    address:
+                      type: string
+                      description: Home address or demo pickup point label
+                      minLength: 3
+                      maxLength: 200
+                    phone: {type: string, pattern: '^(0|[+]213)[567][0-9]{8}$'}
+                    cartVersion: {type: integer, format: int64, minimum: 0}
+                    totalAmount: {type: number, minimum: 0.01, multipleOf: 0.01}
+            example: {mode: HOME, wilaya: Alger, address: Demo address, phone: '0550000000', cartVersion: 3, totalAmount: 2600.50}
+      responses:
+        '200':
+          $ref: '#/components/responses/order'
+        '400': {description: Invalid delivery details or request key}
+        '403': {description: A customer account is required}
+        '404': {description: Cart unavailable to this customer}
+        '409': {description: Stale quote, invalid cart, competing checkout or conflicting key}
+        '503': {description: Upstream service unavailable}
+  /order/{id}:
+    get:
+      summary: Read the customer's own cash or card order without returning contact details
+      parameters:
+        - $ref: '#/components/parameters/orderId'
+      responses:
+        '200':
+          $ref: '#/components/responses/order'
+        '404': {description: Order unavailable to this customer}
+  /order/{id}/cancel:
+    post:
+      summary: Cancel a pending cash order as its owner and release stock
+      description: Cancellation does not recreate the cleared cart. A repeated cancellation returns the cancelled order.
+      parameters:
+        - $ref: '#/components/parameters/orderId'
+      responses:
+        '200':
+          $ref: '#/components/responses/order'
+        '404': {description: Order unavailable to this customer}
+        '409': {description: Not a pending cash order}
+  /order/{id}/confirm:
+    post:
+      summary: Record manual confirmation of a pending cash order
+      security:
+        - store: []
+      parameters:
+        - $ref: '#/components/parameters/orderId'
+      responses:
+        '200':
+          $ref: '#/components/responses/order'
+        '403': {description: STORE role required}
+        '404': {description: Order not found}
+        '409': {description: Cannot confirm this order}
+  /order/{id}/collect:
+    post:
+      summary: Record cash received and finalize the reservation after confirmation
+      description: Repeating the action is safe. Retry after a lost inventory response.
+      security:
+        - store: []
+      parameters:
+        - $ref: '#/components/parameters/orderId'
+      responses:
+        '200':
+          $ref: '#/components/responses/order'
+        '403': {description: STORE role required}
+        '404': {description: Order not found}
+        '409': {description: Cannot record collection for this order}
   /order/place:
     post:
       summary: Reserve stock and order a cart snapshot
       parameters:
-        - {name: X-CART-ID, in: header, required: true, schema: {type: string}}
-        - name: Idempotency-Key
-          in: header
-          required: true
-          schema: {type: string, pattern: '^[a-zA-Z0-9_-]{1,100}$'}
+        - $ref: '#/components/parameters/cartId'
+        - $ref: '#/components/parameters/idempotencyKey'
       responses:
         '200':
           description: Created order or previous order for this key
@@ -117,7 +231,54 @@ paths:
         '400': {description: Invalid signature or payload}
         '409': {description: Session or amount mismatch}
 components:
+  schemas:
+    Destination:
+      type: object
+      required: [mode, wilaya]
+      properties:
+        mode: {type: string, enum: [HOME, PICKUP]}
+        wilaya: {type: string, enum: [Setif, Alger]}
+    Totals:
+      type: object
+      required: [subtotal, deliveryFee, totalAmount, currency]
+      properties:
+        subtotal: {type: number}
+        deliveryFee: {type: number}
+        totalAmount: {type: number}
+        currency: {type: string, example: DZD}
+    DeliveryQuote:
+      allOf:
+        - $ref: '#/components/schemas/Destination'
+        - $ref: '#/components/schemas/Totals'
+        - type: object
+          required: [cartVersion]
+          properties:
+            cartVersion: {type: integer, format: int64}
+    OrderSummary:
+      allOf:
+        - $ref: '#/components/schemas/Totals'
+        - type: object
+          required: [orderId, status, paymentMethod]
+          properties:
+            orderId: {type: integer, format: int64}
+            status:
+              type: string
+              description: Cash orders progress from PENDING_CONFIRMATION to CONFIRMED and COLLECTED, or to CANCELLED before confirmation.
+            paymentMethod: {type: string, enum: [CASH, CARD]}
+            mode: {type: string, nullable: true}
+            wilaya: {type: string, nullable: true}
+  responses:
+    order:
+      description: Current order summary
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/OrderSummary'
   parameters:
+    cartId: {name: X-CART-ID, in: header, required: true, schema: {type: string, format: uuid}}
+    idempotencyKey: {name: Idempotency-Key, in: header, required: true, schema: {type: string, pattern: '^[a-zA-Z0-9_-]{1,100}$'}}
+    orderId: {name: id, in: path, required: true, schema: {type: integer, format: int64}}
     uuid: {name: uuid, in: path, required: true, schema: {type: string, format: uuid}}
   securitySchemes:
+    store: {type: http, scheme: bearer, bearerFormat: JWT, description: ROLE_STORE required}
     customer: {type: http, scheme: bearer, bearerFormat: JWT}

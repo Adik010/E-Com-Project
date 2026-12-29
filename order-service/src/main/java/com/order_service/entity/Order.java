@@ -5,7 +5,6 @@ import jakarta.persistence.*;
 import lombok.*;
 
 import java.math.BigDecimal;
-import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -31,6 +30,12 @@ public class Order {
     private String cartUuid;
     private String orderStatus;
     private BigDecimal totalAmount;
+    @Column(length=8, nullable=false) private String paymentMethod = "CARD";
+    @Column(length=8) private String deliveryMode;
+    @Column(length=40) private String wilaya;
+    @Column(precision=19, scale=2) private BigDecimal deliveryFee;
+    @Column(length=200) private String deliveryAddress;
+    @Column(length=16) private String deliveryPhone;
 
     @OneToMany(mappedBy = "order",
             cascade = CascadeType.ALL,

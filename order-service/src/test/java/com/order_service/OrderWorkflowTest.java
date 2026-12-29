@@ -64,4 +64,21 @@ class OrderWorkflowTest {
         verify(stock).change(null,24L,"release",List.of());
         assertEquals("CANCELLED",pending.getOrderStatus());
     }
+
+    @Test void cashMigrationPreservesLegacyOrdersAsCardOrders() throws Exception {
+        try (var db = java.sql.DriverManager.getConnection("jdbc:h2:mem:cash_upgrade;MODE=MySQL", "sa", "");
+             var statement = db.createStatement()) {
+            statement.execute("CREATE TABLE orders (id BIGINT PRIMARY KEY, total_amount DECIMAL(19,2))");
+            statement.execute("INSERT INTO orders VALUES (15, 7500.50)");
+            var script = new org.springframework.core.io.ClassPathResource("db/migration/V3__cash_checkout.sql");
+            org.springframework.jdbc.datasource.init.ScriptUtils.executeSqlScript(db, script);
+            try (var row = statement.executeQuery("SELECT * FROM orders WHERE id = 15")) {
+                assertTrue(row.next());
+                assertEquals("CARD", row.getString("payment_method"));
+                assertEquals(new BigDecimal("7500.50"), row.getBigDecimal("total_amount"));
+                assertNull(row.getBigDecimal("delivery_fee"));
+                assertNull(row.getString("delivery_phone"));
+            }
+        }
+    }
 }
