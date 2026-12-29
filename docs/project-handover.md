@@ -1,4 +1,6 @@
 # Electronics commerce — project handover
+
+> Historical document. See the [current service comparison](01-research-and-gap-analysis.md) and [local run instructions](02-practical-guide.md) for the wissal-store branch.
 Independent Wissal Store-inspired case study, not work performed for the retailer.
 
 ## Ownership

@@ -1,5 +1,7 @@
 # Checkout and inventory
 
+> These notes cover the inherited card path. For the local cash workflow see the [practical guide](02-practical-guide.md). Existing installations also need Product V3 for electronics attributes and Order V3 for cash checkout. Apply these after each module’s V2. The [release guide](03-development-lifecycle.md) describes the rollout assumptions.
+
 The [OpenAPI contract](checkout.yaml) covers the changed checkout routes. The gateway listens on port 8080. Only the explicitly configured routes should be public. Keep the service ports and discovery server private.
 
 ## Deployment

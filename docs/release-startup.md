@@ -1,5 +1,7 @@
 # Release candidate startup (local staging only)
 
+> Historical document. See the [current service comparison](01-research-and-gap-analysis.md) and [local run instructions](02-practical-guide.md) for the wissal-store branch.
+
 Use disposable databases and test AWS resources. Do not deploy to production.
 
 ## Prerequisites
